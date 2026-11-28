@@ -1,22 +1,24 @@
 # Convertor
 
-Interactive, browser-based study and simulation tools for DC-DC power converters — buck, boost and flyback. Every tool is a single self-contained HTML file: no installation, no build step, no external libraries. Open a file in any modern browser and it runs locally.
+A growing collection of DC-DC power converter material. For each converter, the repository provides a transient analysis derivation and an interactive simulation page. Buck, boost and flyback are covered so far, and more converters will be added over time.
+
+Every simulation page is a single self-contained HTML file: no installation, no build step, no external libraries. Open a file in any modern browser and it runs locally.
 
 ## Contents
 
 | File | What it is |
 |------|-----------|
-| [`Buck and Boost Converters_ Physical Understanding and Derivation 1.html`](./Buck%20and%20Boost%20Converters_%20Physical%20Understanding%20and%20Derivation%201.html) | An interactive study text that builds the buck and boost converters from the behaviour of a single inductor, with live circuits, waveforms and self-check questions. |
+| [`Buck and Boost Converters_ Physical Understanding and Derivation 1.html`](./Buck%20and%20Boost%20Converters_%20Physical%20Understanding%20and%20Derivation%201.html) | An interactive page that builds the buck and boost converters from the behaviour of a single inductor, with live circuits, waveforms and self-check questions. |
 | [`buck_converter_analyzer_with_capacitor_current.html`](./buck_converter_analyzer_with_capacitor_current.html) | A buck converter design calculator and transient simulator (averaged and switching models) with output voltage, inductor current and capacitor current plots. |
 | [`Flyback Converter Analyzer 1.html`](./Flyback%20Converter%20Analyzer%201.html) | A switch-level simulator of an isolated flyback stage with an interactive schematic, design-from-specs calculator and scope-style waveforms. |
 | [`Buck_Converter_Derivation.pdf`](./Buck_Converter_Derivation.pdf) | Derivation notes (5 pages): the averaged second-order model of the buck converter and its step response. |
-| [`Flyback_Converter_Textbook_Style.pdf`](./Flyback_Converter_Textbook_Style.pdf) | Textbook-style derivation (10 pages) of the CCM flyback converter's second-order model, Laplace-domain and inverse-Laplace response. |
+| [`Flyback_Converter_Textbook_Style.pdf`](./Flyback_Converter_Textbook_Style.pdf) | Derivation notes (10 pages): the CCM flyback converter's second-order model, its Laplace-domain form and the inverse-Laplace response. |
 
 ---
 
 ## 1. Buck and Boost Converters — Physical Understanding and Derivation
 
-A power electronics study text with an embedded interactive laboratory. Each converter is explained physically first — by following current and energy through both switching states — and then derived formally.
+An interactive power electronics page with an embedded simulation laboratory. Each converter is explained physically first — by following current and energy through both switching states — and then derived formally.
 
 **Chapters**
 
