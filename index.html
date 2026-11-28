@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Convertor</title>
+<style>
+  :root { --bg:#f7f7f5; --fg:#1d1d1f; --muted:#5f6368; --card:#ffffff; --line:#e2e2de; --accent:#1a5fb4; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#111214; --fg:#ececec; --muted:#a0a4aa; --card:#1b1d21; --line:#2c2f34; --accent:#78aeed; }
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:48px 16px 64px; }
+  h1 { font-size:2rem; margin:0 0 8px; }
+  p.lead { color:var(--muted); margin:0 0 32px; }
+  h2 { font-size:1rem; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:36px 0 12px; }
+  a.card { display:block; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:18px 20px; margin-bottom:12px; color:inherit; text-decoration:none; }
+  a.card:hover { border-color:var(--accent); }
+  a.card strong { display:block; color:var(--accent); font-size:1.05rem; margin-bottom:4px; }
+  a.card span { color:var(--muted); font-size:.95rem; }
+  footer { margin-top:40px; color:var(--muted); font-size:.9rem; }
+  footer a { color:var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Convertor</h1>
+  <p class="lead">Transient analysis derivations and interactive simulation pages for DC-DC power converters. Currently buck, boost and flyback, with more converters added over time.</p>
+
+  <h2>Simulation pages</h2>
+  <a class="card" href="Buck%20and%20Boost%20Converters_%20Physical%20Understanding%20and%20Derivation%201.html">
+    <strong>Buck and Boost Converters: Physical Understanding and Derivation</strong>
+    <span>Builds both converters from the behaviour of a single inductor, with live circuits, waveforms and self-check questions.</span>
+  </a>
+  <a class="card" href="buck_converter_analyzer_with_capacitor_current.html">
+    <strong>Buck Converter Analyzer</strong>
+    <span>Design calculator and transient simulator (averaged and switching models) with output voltage, inductor current and capacitor current plots.</span>
+  </a>
+  <a class="card" href="Flyback%20Converter%20Analyzer%201.html">
+    <strong>Flyback Converter Analyzer</strong>
+    <span>Switch-level simulator of an isolated flyback stage with an interactive schematic, design-from-specs calculator and scope-style waveforms.</span>
+  </a>
+
+  <h2>Derivations (PDF)</h2>
+  <a class="card" href="Buck_Converter_Derivation.pdf">
+    <strong>Buck Converter: Averaged Second-Order Model</strong>
+    <span>State equations, second-order form and step response.</span>
+  </a>
+  <a class="card" href="Flyback_Converter_Textbook_Style.pdf">
+    <strong>Flyback Converter: Second-Order Derivation</strong>
+    <span>Averaged CCM model, Laplace-domain form and inverse-Laplace response.</span>
+  </a>
+
+  <footer>Source on <a href="https://github.com/AMOGH1711/convertor">GitHub</a>.</footer>
+</main>
+</body>
+</html>
