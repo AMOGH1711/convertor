@@ -9,6 +9,8 @@ Interactive, browser-based study and simulation tools for DC-DC power converters
 | [`Buck and Boost Converters_ Physical Understanding and Derivation 1.html`](./Buck%20and%20Boost%20Converters_%20Physical%20Understanding%20and%20Derivation%201.html) | An interactive study text that builds the buck and boost converters from the behaviour of a single inductor, with live circuits, waveforms and self-check questions. |
 | [`buck_converter_analyzer_with_capacitor_current.html`](./buck_converter_analyzer_with_capacitor_current.html) | A buck converter design calculator and transient simulator (averaged and switching models) with output voltage, inductor current and capacitor current plots. |
 | [`Flyback Converter Analyzer 1.html`](./Flyback%20Converter%20Analyzer%201.html) | A switch-level simulator of an isolated flyback stage with an interactive schematic, design-from-specs calculator and scope-style waveforms. |
+| [`Buck_Converter_Derivation.pdf`](./Buck_Converter_Derivation.pdf) | Derivation notes (5 pages): the averaged second-order model of the buck converter and its step response. |
+| [`Flyback_Converter_Textbook_Style.pdf`](./Flyback_Converter_Textbook_Style.pdf) | Textbook-style derivation (10 pages) of the CCM flyback converter's second-order model, Laplace-domain and inverse-Laplace response. |
 
 ---
 
@@ -80,6 +82,24 @@ A switch-level simulation of an isolated flyback converter.
 
 ---
 
+## 4. Derivation notes (PDF)
+
+Companion documents that derive the analytical models the simulators compare against.
+
+**Buck Converter: Averaged Second-Order Model** — `Buck_Converter_Derivation.pdf`
+
+- Averages the inductor voltage over ON and OFF intervals: `vL,avg = D·Vin − Vo`
+- Builds the averaged state equations for `iL` and `Vo` (CCM, ideal components, resistive load)
+- Reduces them to standard second-order form (ωn, ζ) and derives the step response
+
+**Flyback Converter: Complete Second-Order Derivation** — `Flyback_Converter_Textbook_Style.pdf`
+
+- Averaged CCM model of the ideal flyback with turns ratio `n = Np/Ns`
+- Second-order differential equation and its Laplace-domain expression
+- Standard second-order parameters, partial-fraction expansion and the inverse-Laplace output-voltage response to a DC input step (underdamped case)
+
+---
+
 ## Getting started
 
 ```bash
@@ -87,7 +107,7 @@ git clone https://github.com/AMOGH1711/convertor.git
 cd convertor
 ```
 
-Then open any `.html` file in Chrome, Edge, Firefox or Safari. No server or internet connection is needed.
+Then open any `.html` file in Chrome, Edge, Firefox or Safari. No server or internet connection is needed. The `.pdf` derivation notes open in any PDF viewer or directly on GitHub.
 
 ## Assumptions and scope
 
