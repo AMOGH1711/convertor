@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Buck and Boost Converters: Physical Understanding and Derivation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400..700;1,7..72,400..600&family=Public+Sans:wght@400..700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#F9F8F4;--panel:#FFFFFF;--sunk:#F3F1EB;--ink:#23201B;--ink2:#4B463F;--muted:#7D776D;--rule:#E3DED4;--rule2:#CFC9BD;
+  --or:#DD5E10;--or-d:#A8460B;--or-s:#FCEADC;--or-m:#F2B48C;--teal:#0F6C68;--teal-s:#DDEEEC;--wire:#5B554D;
+  --serif:"Literata",Georgia,"Times New Roman",serif;--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:calc(env(safe-area-inset-top,0px) + 16px);background:var(--paper);scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.68 var(--serif);-webkit-font-smoothing:antialiased;font-variant-numeric:lining-nums}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+sub,sup{font-size:.7em;line-height:0}
+a{color:var(--or-d)}
+
+/* cover */
+.cover{max-width:1240px;margin:0 auto;padding:56px 28px 36px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px;align-items:end;border-bottom:3px double var(--ink)}
+.cover .kicker{font:600 14px/1.3 var(--sans);color:var(--or-d);margin:0 0 14px}
+.cover h1{font-weight:620;font-size:clamp(36px,5.2vw,66px);line-height:1.02;margin:0;letter-spacing:-.02em;font-variation-settings:"opsz" 72}
+.cover h1 span{display:block;font-style:italic;font-weight:420;font-size:.52em;letter-spacing:-.005em;margin-top:12px;color:var(--ink2)}
+.cover .abstract{max-width:62ch;margin:20px 0 0;color:var(--ink2);font-size:17.5px}
+.cover svg{width:230px;height:auto}
+
+/* book layout */
+.book{max-width:1240px;margin:0 auto;padding:0 28px 80px;display:grid;grid-template-columns:220px minmax(0,1fr);gap:48px}
+.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;padding:28px 0 0;font:14px/1.4 var(--sans)}
+.toc p{font-weight:700;margin:0 0 10px;font-size:13px;color:var(--muted)}
+.toc ol{list-style:none;margin:0;padding:0;counter-reset:t}
+.toc li a{display:grid;grid-template-columns:24px 1fr;gap:6px;padding:5px 8px;border-radius:6px;color:var(--ink2);text-decoration:none;border-left:2px solid transparent}
+.toc li a:hover{background:var(--sunk)}
+.toc li a.cur{color:var(--ink);border-left-color:var(--or);background:var(--panel)}
+.toc li a b{color:var(--or-d);font-weight:700}
+article{min-width:0;padding-top:12px}
+.prose{max-width:70ch}
+.chapter{padding:44px 0 8px;border-bottom:1px solid var(--rule)}
+.chapter:last-of-type{border-bottom:0}
+h2{font-weight:600;font-size:clamp(28px,3.2vw,38px);line-height:1.12;margin:0 0 6px;letter-spacing:-.012em;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:baseline;font-variation-settings:"opsz" 60}
+h2 .cn{font-family:var(--sans);font-weight:300;color:var(--or);font-size:1.5em;line-height:.8}
+.chapter > .lede{font-style:italic;color:var(--ink2);margin:6px 0 24px;max-width:66ch}
+h3{font-family:var(--sans);font-weight:650;font-size:19px;margin:34px 0 8px;letter-spacing:-.005em}
+h3 .sn{color:var(--or-d);margin-right:10px;font-weight:600}
+h4{font-family:var(--sans);font-size:15.5px;margin:22px 0 4px}
+p{margin:0 0 14px}
+ul.tight,ol.tight{margin:0 0 16px;padding-left:1.3em}
+ul.tight li,ol.tight li{margin:3px 0}
+strong{font-weight:640}
+
+/* math */
+.tx,.eq .m{font-family:var(--serif);white-space:nowrap}
+.tx i,.eq i{font-style:italic}
+.fr{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 .15em;line-height:1.25}
+.fr>span{padding:0 .2em}
+.fr>span+span{border-top:1px solid currentColor}
+.eq{display:flex;align-items:center;justify-content:center;gap:20px;position:relative;margin:16px 0 18px;padding:12px 64px;font-size:19px;background:var(--panel);border:1px solid var(--rule);border-radius:4px;overflow-x:auto}
+.eq .en{position:absolute;right:14px;font:13px var(--sans);color:var(--muted)}
+.eq.key{border-color:var(--or);border-width:1.5px;background:linear-gradient(var(--panel),var(--panel)) padding-box}
+.eq.key::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--or)}
+.steps{margin:14px 0 20px;border-left:2px solid var(--rule2);padding-left:18px}
+.step{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 22px;align-items:center;padding:6px 0;border-bottom:1px dotted var(--rule2)}
+.step:last-child{border-bottom:0}
+.step .m{font-size:18px;white-space:nowrap;overflow-x:auto}
+.step .why{font-size:14.5px;color:var(--ink2);font-family:var(--sans)}
+
+/* boxes */
+.insight,.example,.warnbox{margin:22px 0;padding:16px 20px;border-radius:4px;max-width:70ch}
+.insight{background:var(--or-s);border-left:4px solid var(--or)}
+.example{background:var(--panel);border:1px solid var(--rule)}
+.warnbox{background:var(--teal-s);border-left:4px solid var(--teal)}
+.insight > b:first-child,.example > b:first-child,.warnbox > b:first-child{display:block;font:700 14.5px var(--sans);margin-bottom:6px}
+.insight p:last-child,.example p:last-child,.warnbox p:last-child{margin-bottom:0}
+
+/* figures */
+figure{margin:26px 0;max-width:820px}
+figure.wide{max-width:none}
+figure .fbody{background:var(--panel);border:1px solid var(--rule);border-radius:4px;padding:14px}
+figcaption{font:14px/1.5 var(--sans);color:var(--ink2);margin-top:8px;max-width:78ch}
+figcaption b{color:var(--ink)}
+.pair{display:grid;grid-template-columns:1fr;gap:18px}
+.pair .cap{font:600 13.5px var(--sans);margin:0 0 4px;color:var(--ink2)}
+
+table.tbl{width:100%;border-collapse:collapse;font:14.5px/1.45 var(--sans);margin:16px 0 22px;background:var(--panel)}
+.tbl th,.tbl td{border:1px solid var(--rule);padding:8px 10px;text-align:left;vertical-align:top}
+.tbl thead th{background:var(--sunk);font-weight:650}
+.tbl td:first-child{font-weight:600;color:var(--ink2);white-space:nowrap}
+.tblwrap{overflow-x:auto}
+
+/* schematic */
+.schem{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none;font-family:var(--sans)}
+.schem .w{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.schem .sym{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;transition:stroke .15s,stroke-width .15s,fill .15s}
+.schem .dot{fill:var(--ink)}
+.schem .lbl{font-size:14px;font-weight:700;fill:var(--ink)}
+.schem .val{font-size:13px;font-weight:600;fill:var(--or-d)}
+.schem .st{font-size:12.5px;font-weight:650;fill:var(--muted)}
+.schem .gnd{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
+.schem .drv{fill:var(--sunk);stroke:var(--ink);stroke-width:1.6}
+.comp .hit{fill:transparent;stroke:transparent;transition:fill .12s}
+.interactive .comp{cursor:pointer;outline:none}
+.interactive .comp:hover .hit,.interactive .comp:focus-visible .hit,.interactive .comp.sel .hit{fill:rgba(221,94,16,.07);stroke:var(--or);stroke-dasharray:3 3}
+.comp.on .chan{stroke:var(--or);stroke-width:3.4}
+.comp.off .chan{stroke:var(--rule2)}
+.comp.cond .dio{fill:var(--or-s);stroke:var(--or)}
+.comp.block .dio{fill:var(--panel);stroke:var(--muted)}
+.comp.store .coil{stroke:var(--or);stroke-width:3.6}
+.comp.release .coil{stroke:var(--teal);stroke-width:3.6}
+.comp.charge .plate{stroke:var(--or);stroke-width:3.4}
+.comp.discharge .plate{stroke:var(--teal);stroke-width:3.4}
+.comp.store .st,.comp.on .st,.comp.cond .st,.comp.charge .st{fill:var(--or-d)}
+.comp.release .st,.comp.discharge .st{fill:var(--teal)}
+.flow{fill:none;stroke-width:4.4;stroke-linecap:round;stroke-dasharray:.1 12;animation:flow 1s linear infinite}
+.flow.fs{stroke:var(--or)} .flow.fl{stroke:var(--teal)} .flow.fc{stroke:#6B5FA8}
+@keyframes flow{to{stroke-dashoffset:-12.1}}
+@media (prefers-reduced-motion:reduce){.flow{animation:none;stroke-dasharray:6 6}}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font:13px var(--sans);color:var(--ink2);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+
+/* lab */
+.lab{background:var(--panel);border:1px solid var(--rule2);border-radius:8px;padding:18px;margin:24px 0;font-family:var(--sans);font-size:14.5px;line-height:1.5}
+.labbar{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--sunk);border:1px solid var(--rule);border-radius:8px;padding:3px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:6px;font-weight:620;font-size:14px;color:var(--ink2);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--rule2)}
+.btn{border:1px solid var(--rule2);background:var(--panel);border-radius:7px;padding:6px 12px;font-weight:620;font-size:14px;cursor:pointer}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff}
+.btn.pri:hover{background:var(--or-d);border-color:var(--or-d)}
+.labgrid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(250px,1fr);gap:18px}
+.schemcol{min-width:0}
+.schembox{position:relative;border:1px solid var(--rule);border-radius:6px;padding:8px;background:#FFFEFC}
+.schembox + .schembox{margin-top:10px}
+.schembox .tag{position:absolute;left:12px;top:8px;font-weight:700;font-size:13px;color:var(--muted)}
+.caption{margin:10px 0 0;padding:10px 12px;background:var(--sunk);border-radius:6px;font-size:14px;color:var(--ink2);min-height:4.2em}
+.caption b{color:var(--ink)}
+.ctrls{display:grid;gap:10px;align-content:start}
+.ctl{display:grid;grid-template-columns:1fr 92px;gap:2px 10px;align-items:center}
+.ctl label{font-size:13.5px;color:var(--ink2)}
+.ctl .tx{font-size:15px}
+.ctl input[type=range]{grid-column:1/-1;width:100%;accent-color:var(--or);margin:0}
+.ninp{display:flex;align-items:center;border:1px solid var(--rule2);border-radius:6px;background:var(--panel)}
+.ninp:focus-within{border-color:var(--or)}
+.ninp input{border:0;background:none;width:100%;min-width:0;padding:4px 6px;font-weight:620;font-size:14px;outline:none;text-align:right}
+.ninp em{font-style:normal;color:var(--muted);font-size:12.5px;padding-right:6px}
+.losses{border-top:1px solid var(--rule);padding-top:10px;display:grid;gap:8px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:14px;cursor:pointer}
+.chk input{accent-color:var(--or);width:16px;height:16px}
+.readout{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0;background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden;margin:14px 0}
+.readout div{background:var(--panel);padding:8px 10px;box-shadow:inset -1px -1px 0 var(--rule)}
+.readout span{display:block;font-size:12.5px;color:var(--muted)}
+.readout b{font-size:17px;font-weight:680}
+.readout b.bk{color:var(--or-d)} .readout b.bs{color:var(--teal)}
+.charts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.chart{border:1px solid var(--rule);border-radius:6px;padding:8px 8px 4px;min-width:0}
+.chd{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:0 2px 4px;min-height:22px}
+.chd h4{margin:0;font-size:13.5px;font-weight:680}
+.chd .ro{margin-left:auto;font-size:12.5px;color:var(--ink2)}
+.chd .ro b{color:var(--ink)}
+.cv{position:relative;height:170px}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv canvas.o{cursor:crosshair;touch-action:pan-y}
+.hint{font-size:13px;color:var(--muted);margin:8px 0 0}
+
+/* tooltip/popover */
+.tip{position:fixed;left:0;top:0;pointer-events:none;z-index:5;background:var(--ink);color:#EEEAE2;border-radius:6px;padding:9px 11px;font:13px/1.45 var(--sans);width:max-content;max-width:280px;opacity:0;transition:opacity .12s}
+.tip.show{opacity:1}
+.tip h5{margin:0 0 3px;font-size:14px;color:#fff}
+.tip p{margin:0 0 6px;color:#CEC8BE}
+.tip table{border-collapse:collapse;width:100%}
+.tip td{padding:1px 0}
+.tip td+td{text-align:right;padding-left:12px;color:#fff;font-weight:620;white-space:nowrap}
+.tip .f{margin-top:6px;color:var(--or-m);font-size:12px}
+.pop{position:absolute;z-index:6;width:280px;max-width:calc(100% - 12px);background:var(--panel);border:1px solid var(--ink);border-radius:8px;box-shadow:0 14px 30px rgba(35,32,27,.18);padding:12px;display:none;font:14px/1.45 var(--sans)}
+.pop.show{display:block}
+.pop h5{margin:0 0 4px;font-size:15px;display:flex;justify-content:space-between;gap:8px}
+.pop h5 button{border:0;background:none;font-size:19px;line-height:1;cursor:pointer;color:var(--muted);padding:0}
+.pop p{margin:0 0 8px;color:var(--ink2);font-size:13px}
+.pop .ctl{margin-bottom:8px}
+
+/* explorer & primer */
+.split{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(220px,1fr);gap:18px;align-items:start}
+.bigcv{position:relative;height:290px;border:1px solid var(--rule);border-radius:6px}
+.bigcv canvas{position:absolute;inset:0;width:100%;height:100%}
+.vbtns{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 10px}
+.vbtns button[aria-pressed=true]{background:var(--or);border-color:var(--or);color:#fff}
+.meter{height:12px;background:var(--sunk);border-radius:6px;overflow:hidden;margin:4px 0 10px}
+.meter span{display:block;height:100%;width:0;background:var(--or)}
+.note{font-size:13.5px;color:var(--ink2)}
+details{margin:10px 0;padding:10px 14px;background:var(--panel);border:1px solid var(--rule);border-radius:4px;max-width:70ch}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:8px}
+.ref .eq{margin:6px 0;padding:8px 60px 8px 16px;justify-content:flex-start;font-size:17px}
+.refgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px 24px}
+.refgrid h4{grid-column:1/-1;margin-top:18px}
+.endnote{font:13px var(--sans);color:var(--muted);margin-top:40px}
+
+@media (max-width:1100px){.book{grid-template-columns:1fr;gap:0}.toc{position:static;max-height:none;padding:20px 0 0}.toc ol{display:flex;flex-wrap:wrap;gap:4px}.toc li a{display:inline-flex;gap:6px}.labgrid{grid-template-columns:1fr}.charts{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){body{font-size:16px}.cover{grid-template-columns:1fr;padding:32px 16px 24px}.cover svg{display:none}.book{padding:0 16px 60px}.pair,.split,.refgrid{grid-template-columns:1fr}.charts{grid-template-columns:1fr}.eq{padding:12px 44px 12px 14px;justify-content:flex-start;font-size:17px}.step{grid-template-columns:1fr}.lab{padding:12px}}
+</style>
+</head>
+<body>
+<header class="cover">
+  <div>
+    <p class="kicker">Power electronics study text, with an interactive laboratory</p>
+    <h1>Buck and Boost Converters<span>How a switch, an inductor and a capacitor move energy, and why the duty cycle sets the output voltage</span></h1>
+    <p class="abstract">This text builds the two basic DC-DC converters from the behaviour of a single inductor. Each converter is explained physically first, by following the current and the energy through both switching states, and only then derived mathematically. Every schematic and graph in the laboratory chapters is live: change a component and the circuit responds.</p>
+  </div>
+  <svg viewBox="0 0 230 190" aria-hidden="true">
+    <path d="M20,60 H50 A12,12 0 0,1 74,60 A12,12 0 0,1 98,60 A12,12 0 0,1 122,60 A12,12 0 0,1 146,60 A12,12 0 0,1 170,60 H210" fill="none" stroke="#23201B" stroke-width="3" stroke-linecap="round"/>
+    <ellipse cx="110" cy="56" rx="78" ry="26" fill="none" stroke="#DD5E10" stroke-width="1.4" stroke-dasharray="4 5" opacity=".8"/>
+    <ellipse cx="110" cy="56" rx="98" ry="40" fill="none" stroke="#DD5E10" stroke-width="1.2" stroke-dasharray="4 6" opacity=".5"/>
+    <path d="M20,170 L70,120 L110,150 L160,100 L200,130" fill="none" stroke="#DD5E10" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M20,175 H210" stroke="#CFC9BD" stroke-width="1.2"/>
+    <text x="20" y="112" font-family="Literata,serif" font-style="italic" font-size="16" fill="#4B463F">i_L</text>
+  </svg>
+</header>
+
+<div class="book">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol id="tocList">
+    <li><a href="#ch1"><b>1</b>The physics of the inductor</a></li>
+    <li><a href="#ch2"><b>2</b>Buck converter: physical operation</a></li>
+    <li><a href="#ch3"><b>3</b>Buck converter: derivation</a></li>
+    <li><a href="#ch4"><b>4</b>Boost converter: physical operation</a></li>
+    <li><a href="#ch5"><b>5</b>Boost converter: derivation</a></li>
+    <li><a href="#ch6"><b>6</b>Buck and boost compared</a></li>
+    <li><a href="#ch7"><b>7</b>Laboratory: live circuits</a></li>
+    <li><a href="#ch8"><b>8</b>Laboratory: waveforms</a></li>
+    <li><a href="#ch9"><b>9</b>Exploring the duty cycle</a></li>
+    <li><a href="#ch10"><b>10</b>Assumptions and limitations</a></li>
+    <li><a href="#ch11"><b>11</b>Learning objectives</a></li>
+    <li><a href="#ref"><b>R</b>Formula reference sheet</a></li>
+  </ol>
+</nav>
+
+<article>
+<!-- ================= CHAPTER 1 ================= -->
+<section class="chapter" id="ch1">
+<h2><span class="cn">1</span>The physics of the inductor</h2>
+<p class="lede">Every switching converter is, at heart, a machine for pushing an inductor back and forth between two voltages. Understand what one inductor does under a constant voltage and the rest of this text follows.</p>
+<div class="prose">
+
+<h3><span class="sn">1.1</span>Why an inductor opposes changes in current</h3>
+<p>Current flowing through a coil produces a magnetic field, and that field stores energy. If the current tries to change, the field must change with it. By Faraday’s law a changing magnetic flux induces a voltage in the coil, and by Lenz’s law that voltage always points in the direction that resists the change. Increase the current and the coil pushes back; try to reduce it and the coil pushes forward to keep it going.</p>
+<p>This is often compared to the inertia of a flywheel. A flywheel’s speed can only be changed by applying torque over time; an inductor’s current can only be changed by applying voltage over time. The quantitative statement is the defining equation of the inductor:</p>
+<div class="eq key"><span class="m">v_L = L \frac{di_L}{dt}</span><span class="en">(1.1)</span></div>
+<p>Here <span class="tx">v_L</span> is the voltage across the inductor, <span class="tx">i_L</span> the current through it and <span class="tx">L</span> the inductance in henries. Rearranged, it says what the voltage does to the current:</p>
+<div class="eq"><span class="m">\frac{di_L}{dt} = \frac{v_L}{L}</span><span class="en">(1.2)</span></div>
+<p>The voltage sets the <em>rate of change</em> of current, not the current itself. A finite voltage can only produce a finite slope. An instantaneous jump in current would need an infinite slope, and so an infinite voltage. That is why inductor current is always continuous in time, and it is the single most useful fact for reading a switching circuit: <strong>whatever the switches do, the inductor current carries on from where it was.</strong></p>
+
+<h3><span class="sn">1.2</span>Magnetic energy storage</h3>
+<p>Power delivered to the inductor is voltage times current. Substituting equation 1.1:</p>
+<div class="steps">
+  <div class="step"><span class="m tx">p = v_L i_L = L i_L \frac{di_L}{dt}</span><span class="why">instantaneous power into the inductor</span></div>
+  <div class="step"><span class="m tx">E = \int p\,dt = \int_0^{I} L i_L\,di_L</span><span class="why">energy is the time integral of power; change variable from t to i</span></div>
+  <div class="step"><span class="m tx">E = L \frac{I^2}{2}</span><span class="why">integrating from 0 to I</span></div>
+</div>
+<div class="eq key"><span class="m">E_L = \frac{1}{2} L I_L^2</span><span class="en">(1.3)</span></div>
+<p>The energy depends on the current, not on the voltage. An inductor carrying steady current with no voltage across it still holds all of that energy. Energy flows <em>in</em> when <span class="tx">v_L</span> and <span class="tx">i_L</span> have the same sign (power positive) and flows <em>out</em> when they have opposite signs.</p>
+
+<h3><span class="sn">1.3</span>Positive, zero and negative voltage</h3>
+<p>Because the slope is <span class="tx">v_L/L</span>, a constant voltage gives a straight-line current. Three cases cover every interval in a converter:</p>
+<table class="tbl"><thead><tr><th>Applied voltage</th><th>Current</th><th>Stored energy</th></tr></thead><tbody>
+<tr><td>Positive, <span class="tx">v_L &gt; 0</span></td><td>Rises linearly at <span class="tx">v_L/L</span></td><td>Increases while <span class="tx">i_L</span> is positive: the inductor is charging</td></tr>
+<tr><td>Zero, <span class="tx">v_L = 0</span></td><td>Stays exactly constant</td><td>Held unchanged</td></tr>
+<tr><td>Negative, <span class="tx">v_L &lt; 0</span></td><td>Falls linearly at <span class="tx">|v_L|/L</span></td><td>Decreases while <span class="tx">i_L</span> is positive: the inductor is discharging</td></tr>
+</tbody></table>
+<figure>
+  <div class="fbody"><svg viewBox="0 0 720 170" class="schem" role="img" aria-label="Three cases: positive voltage gives rising current, zero voltage gives constant current, negative voltage gives falling current">
+    <g font-family="Public Sans,sans-serif" font-size="15">
+      <g transform="translate(20,10)"><rect width="210" height="150" rx="4" fill="#F9F8F4"/><path d="M20,40 H190" stroke="#DD5E10" stroke-width="2.5"/><text x="20" y="28" fill="#A8460B" font-weight="700">v_L = +V</text><path d="M20,135 L190,70" stroke="#23201B" stroke-width="2.5" fill="none"/><text x="120" y="128" fill="#4B463F">slope +V/L</text><text x="20" y="62" fill="#7D776D">i_L</text></g>
+      <g transform="translate(255,10)"><rect width="210" height="150" rx="4" fill="#F9F8F4"/><path d="M20,40 H190" stroke="#7D776D" stroke-width="2.5"/><text x="20" y="28" fill="#4B463F" font-weight="700">v_L = 0</text><path d="M20,100 L190,100" stroke="#23201B" stroke-width="2.5"/><text x="110" y="122" fill="#4B463F">constant current</text><text x="20" y="90" fill="#7D776D">i_L</text></g>
+      <g transform="translate(490,10)"><rect width="210" height="150" rx="4" fill="#F9F8F4"/><path d="M20,40 H190" stroke="#0F6C68" stroke-width="2.5"/><text x="20" y="28" fill="#0F6C68" font-weight="700">v_L = −V</text><path d="M20,70 L190,135" stroke="#23201B" stroke-width="2.5" fill="none"/><text x="20" y="128" fill="#4B463F">slope −V/L</text><text x="20" y="62" fill="#7D776D">i_L</text></g>
+    </g></svg></div>
+  <figcaption><b>Figure 1.1.</b> A constant voltage across an inductor produces a constant slope of current. The sign of the voltage sets the direction of the slope; its size sets the steepness.</figcaption>
+</figure>
+
+<p>Try it. The panel below applies a voltage of your choice across a 2 mH inductor and plots the current as time runs.</p>
+</div>
+
+<div class="lab" id="primer">
+  <div class="split">
+    <div>
+      <div class="bigcv"><canvas id="pmCv" aria-label="Inductor voltage and current over time"></canvas></div>
+    </div>
+    <div>
+      <svg viewBox="0 0 240 120" class="schem" aria-hidden="true">
+        <g id="pmField" opacity=".2"><ellipse cx="120" cy="58" rx="80" ry="26" fill="none" stroke="#DD5E10" stroke-width="1.6" stroke-dasharray="4 5"/><ellipse cx="120" cy="58" rx="104" ry="42" fill="none" stroke="#DD5E10" stroke-width="1.3" stroke-dasharray="4 6"/></g>
+        <path class="sym" d="M20,60 H64 A14,14 0 0,1 92,60 A14,14 0 0,1 120,60 A14,14 0 0,1 148,60 A14,14 0 0,1 176,60 H220"/>
+        <text id="pmPolL" x="30" y="45" class="lbl">+</text><text id="pmPolR" x="204" y="45" class="lbl">−</text>
+        <path id="pmArrow" d="M95,95 H145" stroke="#23201B" stroke-width="2" marker-end="url(#pmA)"/>
+        <defs><marker id="pmA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L8,4 L0,8z" fill="#23201B"/></marker></defs>
+        <text x="120" y="114" text-anchor="middle" class="st" id="pmArrLbl">i_L</text>
+      </svg>
+      <p style="margin:6px 0 2px;font-weight:650">Voltage applied across the inductor</p>
+      <div class="vbtns" role="group" aria-label="Applied voltage">
+        <button class="btn" data-v="5">+5 V</button><button class="btn" data-v="0">0 V</button><button class="btn" data-v="-5">−5 V</button>
+        <button class="btn" id="pmPause">Pause</button><button class="btn" id="pmReset">Reset</button>
+      </div>
+      <div class="note">Current <b id="pmI">0 A</b>, slope <b id="pmS">0 A/ms</b></div>
+      <div class="note" style="margin-top:6px">Stored energy <span class="tx">\frac{1}{2}LI^2</span> = <b id="pmE">0 mJ</b></div>
+      <div class="meter"><span id="pmM"></span></div>
+      <p class="note" id="pmTxt">Choose a voltage to start time running.</p>
+    </div>
+  </div>
+</div>
+
+<div class="prose">
+<h3><span class="sn">1.4</span>Why the current rises in one state and falls in the other</h3>
+<p>A converter’s switches connect the inductor to one voltage while the MOSFET is on and to a different voltage while it is off. The circuit is arranged so that one of these voltages is positive and the other negative. The current therefore ramps up during one interval and ramps down during the other, tracing the familiar triangular ripple. Nothing about the inductor changes between the two states; only the voltage across it does, and equation 1.2 converts that voltage straight into a slope.</p>
+
+<h3><span class="sn">1.5</span>Steady state: the current must return to where it started</h3>
+<p>Suppose that over one complete switching period the current ends a little higher than it started. Next period it rises by the same amount again, and again the period after. The current, and with it the stored energy <span class="tx">\frac{1}{2}LI^2</span>, would grow without limit. That cannot be a steady state. Steady state means the circuit repeats itself exactly every period, so</p>
+<div class="eq"><span class="m">i_L(t + T) = i_L(t)</span><span class="en">(1.4)</span></div>
+<p>Integrating equation 1.1 over one period <span class="tx">T</span> turns this into a statement about voltage:</p>
+<div class="steps">
+  <div class="step"><span class="m tx">i_L(T) - i_L(0) = \frac{1}{L}\int_0^T v_L\,dt</span><span class="why">integrate di/dt = v/L across one period</span></div>
+  <div class="step"><span class="m tx">0 = \frac{1}{L}\int_0^T v_L\,dt</span><span class="why">steady state: the left side is zero (eq. 1.4)</span></div>
+</div>
+<div class="eq key"><span class="m">\int_0^T v_L\,dt = 0 \quad\Longleftrightarrow\quad \langle v_L \rangle = 0</span><span class="en">(1.5)</span></div>
+<p>This is <strong>volt-second balance</strong>: in steady state the average voltage across an inductor is zero. The positive volt-seconds applied while the current rises must exactly cancel the negative volt-seconds applied while it falls. Both conversion ratios in this text come from nothing more than this equation.</p>
+<div class="insight"><b>Physical insight</b><p>Volt-second balance is energy balance in disguise. The energy pumped into the inductor while it charges must all leave again while it discharges, otherwise the inductor would accumulate energy cycle after cycle.</p></div>
+
+<h3><span class="sn">1.6</span>The capacitor: the dual of the inductor</h3>
+<p>A capacitor obeys <span class="tx">i_C = C \frac{dv_C}{dt}</span>. Its voltage cannot jump, and its stored energy is <span class="tx">\frac{1}{2}CV^2</span>. By exactly the same argument, in steady state the average capacitor current must be zero (<strong>charge balance</strong>): the charge delivered while it charges equals the charge removed while it discharges. A large output capacitor therefore behaves as a nearly constant voltage that absorbs the difference between what the switching stage delivers and what the load draws.</p>
+</div>
+</section>
+
+<!-- ================= CHAPTER 2 ================= -->
+<section class="chapter" id="ch2">
+<h2><span class="cn">2</span>The buck converter: physical operation</h2>
+<p class="lede">A buck converter lowers a DC voltage. It does so by chopping the input into pulses and smoothing them with an inductor that sits in series with the load.</p>
+<div class="prose">
+<h3><span class="sn">2.1</span>The circuit</h3>
+<p>The buck converter uses five parts. A MOSFET switch <span class="tx">Q</span> connects the input to a node called the <em>switch node</em>. From the switch node a diode <span class="tx">D</span> returns to ground, with its cathode at the switch node. The inductor <span class="tx">L</span> runs from the switch node to the output, where the capacitor <span class="tx">C</span> and the load <span class="tx">R</span> sit in parallel. A gate driver turns the MOSFET on for a fraction <span class="tx">D</span> of each period <span class="tx">T</span>; <span class="tx">D</span> is the <strong>duty cycle</strong>.</p>
+</div>
+<figure class="wide"><div class="fbody"><div class="sfig" data-kind="buck" data-state="none"></div></div>
+<figcaption><b>Figure 2.1.</b> The buck converter. The inductor is in series between the switch node and the output; the diode provides a path for inductor current when the MOSFET is off.</figcaption></figure>
+
+<div class="prose">
+<h3><span class="sn">2.2</span>MOSFET on: the inductor charges while feeding the load</h3>
+<p>With the MOSFET on, the switch node is connected to <span class="tx">V_{in}</span>. The diode now has <span class="tx">V_{in}</span> on its cathode and 0 V on its anode, so it is reverse-biased and blocks. Current flows from the source, through the MOSFET and the inductor, into the capacitor and load, and back through ground.</p>
+<p>The inductor has <span class="tx">V_{in}</span> on its left terminal and <span class="tx">V_{out}</span> on its right, so</p>
+<div class="eq"><span class="m">v_L = V_{in} - V_{out} \;&gt;\; 0</span><span class="en">(2.1)</span></div>
+<p>The voltage is positive, so the current rises (section 1.3) and the inductor stores energy. The source supplies energy at the rate <span class="tx">V_{in} i_L</span>. Of this, <span class="tx">V_{out} i_L</span> goes straight on to the output and only the difference, <span class="tx">(V_{in} - V_{out}) i_L</span>, is stored in the inductor’s field.</p>
+</div>
+<figure class="wide"><div class="fbody pair"><div><p class="cap">MOSFET on</p><div class="sfig" data-kind="buck" data-state="on"></div></div><div><p class="cap">MOSFET off</p><div class="sfig" data-kind="buck" data-state="off"></div></div></div>
+<div class="legend"><span><i style="background:var(--or)"></i>current driven by the source</span><span><i style="background:var(--teal)"></i>current driven by the inductor</span><span><i style="background:#6B5FA8"></i>current supplied by the capacitor</span></div>
+<figcaption><b>Figure 2.2.</b> Current paths in the buck converter. On: source → MOSFET → inductor → load, with the diode blocking. Off: the inductor drives its own current around the loop through the load and the diode. Moving dots show the direction of conventional current.</figcaption></figure>
+
+<div class="prose">
+<h3><span class="sn">2.3</span>MOSFET off: the diode freewheels</h3>
+<p>When the MOSFET turns off, the path from the source disappears, but the inductor current cannot stop (section 1.1). The inductor responds by reversing its voltage: it drives the switch node downward until something conducts. As soon as the switch node falls slightly below ground the diode becomes forward-biased and carries the inductor current. This is called <strong>freewheeling</strong>. With an ideal diode the switch node sits at 0 V, so</p>
+<div class="eq"><span class="m">v_L = 0 - V_{out} = -V_{out} \;&lt;\; 0</span><span class="en">(2.2)</span></div>
+<p>The voltage is now negative and the current falls. The inductor is the only source of energy in this loop: it releases stored energy at the rate <span class="tx">V_{out} i_L</span>, which the load receives. The current path is a closed loop: inductor → output → load and capacitor → ground → diode → back to the inductor. The input source delivers nothing during this interval.</p>
+
+<h3><span class="sn">2.4</span>The role of the output capacitor</h3>
+<p>The inductor current is a triangle around its average value, while the load wants a steady current <span class="tx">I_{out} = V_{out}/R</span>. The capacitor takes the difference:</p>
+<div class="eq"><span class="m">i_C = i_L - I_{out}</span><span class="en">(2.3)</span></div>
+<p>When the inductor current is above the load current the surplus charges the capacitor; when it is below, the capacitor makes up the shortfall. In a buck converter this happens in both switching states: the capacitor charges during the second half of the on time and the first half of the off time, and discharges for the rest. Because the capacitor only handles the small ripple, a modest capacitor gives a very smooth output.</p>
+
+<h3><span class="sn">2.5</span>Why the inductor is in series with the load</h3>
+<p>Because the inductor connects directly to the output node, its current flows to the output in <em>both</em> states. Its average equals the load current, and the load receives a continuous current rather than pulses. Seen another way, the switch node carries a rectangular voltage that is <span class="tx">V_{in}</span> for <span class="tx">DT</span> and 0 for the rest of the period, and the series inductor with the shunt capacitor forms an LC low-pass filter that passes only the average of that waveform to the output.</p>
+
+<h3><span class="sn">2.6</span>Why the output voltage is lower</h3>
+<p>The switch node can never be above <span class="tx">V_{in}</span> or below 0 V. The output is its average, which is the fraction of time it spends at <span class="tx">V_{in}</span>. A shorter on time means a lower average. There is no mechanism in this topology for the inductor’s voltage to add to the input, so the output can only be a fraction of it.</p>
+<div class="insight"><b>Energy storage versus energy delivery</b><p>In the buck converter the load receives energy throughout the period. During the on time it comes from the source (with a little diverted into the inductor); during the off time it comes from the inductor. The inductor stores only a small part of the transferred energy, the part that bridges the off time. It acts as a current smoother and energy buffer rather than as the main energy carrier.</p></div>
+</div>
+</section>
+
+<!-- ================= CHAPTER 3 ================= -->
+<section class="chapter" id="ch3">
+<h2><span class="cn">3</span>The buck converter: complete derivation</h2>
+<p class="lede">Now the physical picture of chapter 2 is turned into equations. No step is skipped.</p>
+<div class="prose">
+<h3><span class="sn">3.1</span>Timing definitions</h3>
+<p>The switching frequency is <span class="tx">f_s</span>, so the period is <span class="tx">T = 1/f_s</span>. The MOSFET is on for the first part of each period and off for the rest:</p>
+<div class="eq"><span class="m">t_{ON} = DT, \qquad t_{OFF} = (1 - D)T, \qquad t_{ON} + t_{OFF} = T</span><span class="en">(3.1)</span></div>
+<p>We assume continuous conduction (the inductor current never reaches zero) and a capacitor large enough that <span class="tx">V_{out}</span> is effectively constant over one period (the <em>small-ripple approximation</em>). Both assumptions are revisited in chapter 10.</p>
+
+<h3><span class="sn">3.2</span>On interval: the current rise</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">v_L = L \frac{di_L}{dt}</span><span class="why">starting point, eq. 1.1</span></div>
+  <div class="step"><span class="m tx">V_{in} - V_{out} = L \frac{di_L}{dt}</span><span class="why">on-state inductor voltage, eq. 2.1</span></div>
+  <div class="step"><span class="m tx">\frac{di_L}{dt} = \frac{V_{in} - V_{out}}{L}</span><span class="why">constant, so the current is a straight line</span></div>
+  <div class="step"><span class="m tx">\Delta I_{ON} = \frac{V_{in} - V_{out}}{L}\, t_{ON} = \frac{(V_{in} - V_{out})DT}{L}</span><span class="why">slope × duration; positive, a rise</span></div>
+</div>
+<div class="eq"><span class="m">\Delta I_{ON} = \frac{(V_{in} - V_{out})\,DT}{L}</span><span class="en">(3.2)</span></div>
+
+<h3><span class="sn">3.3</span>Off interval: the current fall</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">-V_{out} = L \frac{di_L}{dt}</span><span class="why">off-state inductor voltage, eq. 2.2</span></div>
+  <div class="step"><span class="m tx">\frac{di_L}{dt} = -\frac{V_{out}}{L}</span><span class="why">constant negative slope</span></div>
+  <div class="step"><span class="m tx">\Delta I_{OFF} = -\frac{V_{out}}{L}\, t_{OFF} = -\frac{V_{out}(1 - D)T}{L}</span><span class="why">slope × duration; negative, a fall</span></div>
+</div>
+<div class="eq"><span class="m">\Delta I_{OFF} = -\frac{V_{out}\,(1 - D)T}{L}</span><span class="en">(3.3)</span></div>
+
+<h3><span class="sn">3.4</span>The steady-state condition</h3>
+<p>From section 1.5, the net change over one period must be zero:</p>
+<div class="eq"><span class="m">\Delta I_{ON} + \Delta I_{OFF} = 0</span><span class="en">(3.4)</span></div>
+
+<h3><span class="sn">3.5</span>Algebraic simplification</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">\frac{(V_{in} - V_{out})DT}{L} - \frac{V_{out}(1 - D)T}{L} = 0</span><span class="why">substitute eqs. 3.2 and 3.3 into 3.4</span></div>
+  <div class="step"><span class="m tx">(V_{in} - V_{out})D - V_{out}(1 - D) = 0</span><span class="why">multiply through by L/T; L and T cancel</span></div>
+  <div class="step"><span class="m tx">DV_{in} - DV_{out} - V_{out} + DV_{out} = 0</span><span class="why">expand both brackets</span></div>
+  <div class="step"><span class="m tx">DV_{in} - V_{out} = 0</span><span class="why">the DV_out terms cancel</span></div>
+</div>
+<div class="eq key"><span class="m">V_{out} = D\,V_{in}</span><span class="en">(3.5)</span></div>
+<p>Notice that <span class="tx">L</span> and <span class="tx">T</span> cancelled. The conversion ratio does not depend on the inductance, the frequency or the load, only on the fraction of time the switch is on (in continuous conduction).</p>
+
+<h3><span class="sn">3.6</span>The same result as volt-second balance</h3>
+<p>Multiplying equation 3.4 by <span class="tx">L</span> shows it is exactly equation 1.5: the area under the inductor-voltage waveform is zero.</p>
+<div class="eq"><span class="m">\underbrace{(V_{in} - V_{out})\,DT}_{A_1} \;=\; \underbrace{V_{out}\,(1 - D)T}_{A_2}</span><span class="en">(3.6)</span></div>
+</div>
+<figure><div class="fbody"><svg viewBox="0 0 720 260" class="schem" role="img" aria-label="Inductor voltage and current over two periods with equal positive and negative areas">
+  <g font-family="Public Sans,sans-serif" font-size="13">
+    <path d="M60,150 H690" stroke="#CFC9BD" stroke-width="1.2"/><text x="40" y="154" fill="#7D776D" text-anchor="end">0</text>
+    <rect x="60" y="100" width="128" height="50" fill="#DD5E10" opacity=".18"/><rect x="188" y="150" width="192" height="33" fill="#0F6C68" opacity=".18"/>
+    <rect x="380" y="100" width="128" height="50" fill="#DD5E10" opacity=".18"/><rect x="508" y="150" width="182" height="33" fill="#0F6C68" opacity=".18"/>
+    <path d="M60,100 H188 V183 H380 V100 H508 V183 H690" fill="none" stroke="#23201B" stroke-width="2.4"/>
+    <text x="124" y="130" text-anchor="middle" fill="#A8460B" font-weight="700">A₁</text><text x="284" y="173" text-anchor="middle" fill="#0F6C68" font-weight="700">A₂</text>
+    <text x="194" y="96" fill="#4B463F">V_in − V_out</text><text x="388" y="200" fill="#4B463F">−V_out</text>
+    <text x="14" y="104" fill="#4B463F">v_L</text>
+    <path d="M60,62 L188,22 L380,62 L508,22 L690,60" fill="none" stroke="#DD5E10" stroke-width="2.4"/><text x="14" y="46" fill="#4B463F">i_L</text>
+    <path d="M60,222 V232 M188,222 V232 M380,222 V232" stroke="#7D776D"/><path d="M60,227 H188 M188,227 H380" stroke="#7D776D"/>
+    <text x="124" y="248" text-anchor="middle" fill="#4B463F">DT (on)</text><text x="284" y="248" text-anchor="middle" fill="#4B463F">(1 − D)T (off)</text>
+  </g></svg></div>
+<figcaption><b>Figure 3.1.</b> Volt-second balance in the buck converter. The orange area (voltage × time while the current rises) equals the teal area (while it falls), so the current returns to its starting value each period.</figcaption></figure>
+
+<div class="prose">
+<h3><span class="sn">3.7</span>What every term means</h3>
+<ul class="tight">
+<li><span class="tx">D</span> is the fraction of each period the source is connected. It is the only control the converter has.</li>
+<li><span class="tx">V_{in} - V_{out}</span> is the “push” that charges the inductor; a lower output gives a stronger push.</li>
+<li><span class="tx">V_{out}</span> is the “pull” that discharges it during the off time.</li>
+<li>Balance requires push × push-time = pull × pull-time. If the switch is on half the time, push and pull must be equal, so <span class="tx">V_{out} = V_{in}/2</span>. If it is on 75 % of the time, the push needs only a third of the pull, which happens at <span class="tx">V_{out} = 0.75V_{in}</span>.</li>
+</ul>
+<p>The result also makes sense at the extremes. At <span class="tx">D = 0</span> the source is never connected and the output is zero; at <span class="tx">D = 1</span> the source is permanently connected through the inductor and the output equals the input.</p>
+
+<h3><span class="sn">3.8</span>Currents, ripple and power balance</h3>
+<p>Because the capacitor’s average current is zero (section 1.6), the average inductor current equals the load current. The input draws current only during the on time, so its average is <span class="tx">D</span> times the inductor current:</p>
+<div class="eq"><span class="m">I_L = I_{out} = \frac{V_{out}}{R}, \qquad I_{in} = D\,I_{out}</span><span class="en">(3.7)</span></div>
+<p>Check with power: <span class="tx">V_{in}I_{in} = V_{in} D I_{out} = V_{out} I_{out}</span>. Input power equals output power, as it must for ideal components. Substituting <span class="tx">V_{out} = DV_{in}</span> into equation 3.3 gives the peak-to-peak inductor ripple, and integrating the triangular capacitor current over the half-period it is positive gives the output ripple:</p>
+<div class="eq"><span class="m">\Delta I_L = \frac{V_{out}(1 - D)}{L f_s}, \qquad \Delta V_{out} = \frac{\Delta I_L}{8 C f_s}</span><span class="en">(3.8)</span></div>
+<div class="example"><b>Worked example</b><p>A buck converter has <span class="tx">V_{in} = 24</span> V, <span class="tx">D = 0.5</span>, <span class="tx">L = 100</span> µH, <span class="tx">C = 100</span> µF, <span class="tx">R = 10</span> Ω and <span class="tx">f_s = 100</span> kHz. Then <span class="tx">V_{out} = 12</span> V and <span class="tx">I_{out} = 1.2</span> A. The inductor ripple is <span class="tx">\frac{12 × 0.5}{10^{-4} × 10^5} = 0.6</span> A peak-to-peak, so the current swings between 0.9 A and 1.5 A, comfortably in continuous conduction. The output ripple is <span class="tx">\frac{0.6}{8 × 10^{-4} × 10^5} = 7.5</span> mV. The source supplies an average of 0.6 A: 14.4 W in, 14.4 W out. Open the laboratory in chapter 7 with these values to see each number.</p></div>
+</div>
+</section>
+
+<!-- ================= CHAPTER 4 ================= -->
+<section class="chapter" id="ch4">
+<h2><span class="cn">4</span>The boost converter: physical operation</h2>
+<p class="lede">A boost converter raises a DC voltage, using the same five parts as the buck converter rearranged. The key to understanding it is what an inductor does when its current is suddenly interrupted.</p>
+<div class="prose">
+<h3><span class="sn">4.1</span>The circuit</h3>
+<p>The inductor now sits at the input, running from <span class="tx">V_{in}</span> to the switch node. The MOSFET connects the switch node to ground. The diode runs from the switch node to the output, anode at the switch node, and the capacitor and load sit across the output.</p>
+</div>
+<figure class="wide"><div class="fbody"><div class="sfig" data-kind="boost" data-state="none"></div></div>
+<figcaption><b>Figure 4.1.</b> The boost converter. The inductor is in series with the source; the MOSFET shorts its far end to ground, and the diode feeds the output.</figcaption></figure>
+
+<div class="prose">
+<h3><span class="sn">4.2</span>MOSFET on: the inductor is charged directly from the source</h3>
+<p>Turning the MOSFET on pulls the switch node to ground. The inductor is now connected directly across the source, so</p>
+<div class="eq"><span class="m">v_L = V_{in} \;&gt;\; 0</span><span class="en">(4.1)</span></div>
+<p>The current rises at <span class="tx">V_{in}/L</span>, and every joule the source delivers goes into the inductor’s magnetic field; none reaches the output. The diode has 0 V on its anode and <span class="tx">V_{out}</span> on its cathode, so it is reverse-biased and isolates the output from the grounded switch node. With the diode blocking, the capacitor is the only thing connected to the load and it supplies the entire load current, discharging slightly.</p>
+<p><strong>Why connect the inductor across the input?</strong> This is the simplest way to apply the largest available voltage, the whole of <span class="tx">V_{in}</span>, across the inductor, so that it charges as fast as possible, while the diode keeps the output undisturbed.</p>
+</div>
+<figure class="wide"><div class="fbody pair"><div><p class="cap">MOSFET on</p><div class="sfig" data-kind="boost" data-state="on"></div></div><div><p class="cap">MOSFET off</p><div class="sfig" data-kind="boost" data-state="off"></div></div></div>
+<div class="legend"><span><i style="background:var(--or)"></i>current driven by the source</span><span><i style="background:var(--teal)"></i>current driven by source and inductor together</span><span><i style="background:#6B5FA8"></i>current supplied by the capacitor</span></div>
+<figcaption><b>Figure 4.2.</b> Current paths in the boost converter. On: source → inductor → MOSFET, a short loop that charges the inductor, while the capacitor alone feeds the load. Off: source and inductor in series drive current through the diode into the output.</figcaption></figure>
+
+<div class="prose">
+<h3><span class="sn">4.3</span>MOSFET off: the inductor voltage reverses and adds to the input</h3>
+<p>When the MOSFET turns off, the path to ground vanishes. The inductor current cannot stop, so the inductor reverses its voltage and drives the switch node <em>upward</em>, as high as necessary to keep its current flowing. As soon as the switch node rises above <span class="tx">V_{out}</span>, the diode becomes forward-biased and the current flows into the capacitor and load. The switch node is now clamped at <span class="tx">V_{out}</span>, so</p>
+<div class="eq"><span class="m">v_L = V_{in} - V_{out} \;&lt;\; 0</span><span class="en">(4.2)</span></div>
+<p>Look at the loop: source, then inductor, then output. Going around it, the source raises the potential by <span class="tx">V_{in}</span> and the inductor, now acting as a source with its polarity reversed, raises it further by <span class="tx">V_{out} - V_{in}</span>. The two are in series and their voltages add:</p>
+<div class="eq"><span class="m">V_{in} + (V_{out} - V_{in}) = V_{out}</span><span class="en">(4.3)</span></div>
+<p>This is the physical origin of the voltage step-up. Both sources contribute energy: the input supplies <span class="tx">V_{in} i_L</span> and the inductor releases <span class="tx">(V_{out} - V_{in}) i_L</span> from its field, for a total of <span class="tx">V_{out} i_L</span> delivered to the output. The current falls during this interval because the inductor voltage is negative.</p>
+
+<h3><span class="sn">4.4</span>Why the inductor cannot simply stop conducting</h3>
+<p>Imagine the diode were absent. The MOSFET opens with current <span class="tx">I</span> flowing, and the current would have to fall to zero in an instant: <span class="tx">di/dt \to -\infty</span>, so by equation 1.1 the voltage would head towards infinity. In practice it rises until something breaks down, typically the MOSFET. The diode gives the energy somewhere useful to go. The same effect is what makes a car’s ignition coil produce sparks, and why every inductive switch needs a path for its current.</p>
+
+<h3><span class="sn">4.5</span>The output capacitor in a boost converter</h3>
+<p>The capacitor works much harder here than in the buck converter. During the whole on time the diode blocks and the capacitor alone supplies the load, so <span class="tx">i_C = -I_{out}</span>. During the off time the diode delivers the inductor current, which is larger than the load current, and the excess recharges the capacitor: <span class="tx">i_C = i_L - I_{out}</span>. The output therefore receives current in pulses, and for the same ripple a boost converter generally needs more capacitance than a buck.</p>
+<div class="insight"><b>Physical insight</b><p>In the buck converter the inductor smooths a current that flows to the load all the time. In the boost converter the inductor is an energy pump: it fills from the source during the on time and empties into the output during the off time, and its reversed voltage is what lets the output sit above the input.</p></div>
+</div>
+</section>
+
+<!-- ================= CHAPTER 5 ================= -->
+<section class="chapter" id="ch5">
+<h2><span class="cn">5</span>The boost converter: complete derivation</h2>
+<p class="lede">The method is identical to chapter 3; only the two inductor voltages change.</p>
+<div class="prose">
+<h3><span class="sn">5.1</span>On interval: the current rise</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">V_{in} = L \frac{di_L}{dt}</span><span class="why">on-state inductor voltage, eq. 4.1</span></div>
+  <div class="step"><span class="m tx">\frac{di_L}{dt} = \frac{V_{in}}{L}</span><span class="why">constant positive slope</span></div>
+  <div class="step"><span class="m tx">\Delta I_{ON} = \frac{V_{in}}{L}\,DT</span><span class="why">slope × on time</span></div>
+</div>
+<div class="eq"><span class="m">\Delta I_{ON} = \frac{V_{in}\,DT}{L}</span><span class="en">(5.1)</span></div>
+
+<h3><span class="sn">5.2</span>Off interval: the current fall</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">V_{in} - V_{out} = L \frac{di_L}{dt}</span><span class="why">off-state inductor voltage, eq. 4.2</span></div>
+  <div class="step"><span class="m tx">\frac{di_L}{dt} = \frac{V_{in} - V_{out}}{L}</span><span class="why">negative, because V_out exceeds V_in</span></div>
+  <div class="step"><span class="m tx">\Delta I_{OFF} = \frac{(V_{in} - V_{out})(1 - D)T}{L}</span><span class="why">slope × off time</span></div>
+</div>
+<div class="eq"><span class="m">\Delta I_{OFF} = \frac{(V_{in} - V_{out})(1 - D)T}{L}</span><span class="en">(5.2)</span></div>
+
+<h3><span class="sn">5.3</span>Steady state and volt-second balance</h3>
+<div class="eq"><span class="m">\Delta I_{ON} + \Delta I_{OFF} = 0 \quad\Longleftrightarrow\quad V_{in}DT = (V_{out} - V_{in})(1 - D)T</span><span class="en">(5.3)</span></div>
+<p>The right-hand form reads as volt-second balance: the charging volt-seconds equal the discharging volt-seconds.</p>
+
+<h3><span class="sn">5.4</span>Algebraic simplification</h3>
+<div class="steps">
+  <div class="step"><span class="m tx">\frac{V_{in}DT}{L} + \frac{(V_{in} - V_{out})(1 - D)T}{L} = 0</span><span class="why">substitute eqs. 5.1 and 5.2</span></div>
+  <div class="step"><span class="m tx">V_{in}D + (V_{in} - V_{out})(1 - D) = 0</span><span class="why">multiply by L/T</span></div>
+  <div class="step"><span class="m tx">V_{in}D + V_{in} - V_{in}D - V_{out}(1 - D) = 0</span><span class="why">expand (V_in − V_out)(1 − D)</span></div>
+  <div class="step"><span class="m tx">V_{in} - V_{out}(1 - D) = 0</span><span class="why">the V_in D terms cancel</span></div>
+  <div class="step"><span class="m tx">V_{out}(1 - D) = V_{in}</span><span class="why">rearrange</span></div>
+</div>
+<div class="eq key"><span class="m">V_{out} = \frac{V_{in}}{1 - D}</span><span class="en">(5.4)</span></div>
+
+<h3><span class="sn">5.5</span>Why a larger duty cycle gives a higher output</h3>
+<p>A larger <span class="tx">D</span> means a longer charging time, so the inductor gains more current, and a shorter discharging time in which that same current must be removed. Removing it faster needs a steeper downward slope, which means a larger discharge voltage <span class="tx">V_{out} - V_{in}</span>. The output rises until the balance is restored. At <span class="tx">D = 0.5</span> charging and discharging times are equal, so <span class="tx">V_{out} - V_{in} = V_{in}</span> and the output doubles. At <span class="tx">D = 0.75</span> discharge has only a third of the charging time, so it needs three times the voltage: <span class="tx">V_{out} - V_{in} = 3V_{in}</span>, giving <span class="tx">4V_{in}</span>.</p>
+<p>The limits make sense too. At <span class="tx">D = 0</span> the MOSFET never turns on, the inductor and diode simply connect the input to the output, and <span class="tx">V_{out} = V_{in}</span>. As <span class="tx">D \to 1</span> the discharge time vanishes and the ideal formula diverges; chapter 10 shows why real converters cannot follow it.</p>
+
+<h3><span class="sn">5.6</span>Currents, ripple and power balance</h3>
+<p>The inductor carries the input current all the time, and the diode passes it to the output only during the off time. Since the capacitor’s average current is zero, the output current is the average diode current:</p>
+<div class="eq"><span class="m">I_{out} = (1 - D)\,I_L \quad\Rightarrow\quad I_L = I_{in} = \frac{I_{out}}{1 - D}</span><span class="en">(5.5)</span></div>
+<p>Power check: <span class="tx">V_{in}I_{in} = V_{out}(1 - D) × \frac{I_{out}}{1 - D} = V_{out}I_{out}</span>. The ripples follow from equation 5.1 and from the constant load current the capacitor supplies during the on time:</p>
+<div class="eq"><span class="m">\Delta I_L = \frac{V_{in}D}{L f_s}, \qquad \Delta V_{out} = \frac{I_{out}D}{C f_s}</span><span class="en">(5.6)</span></div>
+<div class="example"><b>Worked example</b><p>With <span class="tx">V_{in} = 24</span> V, <span class="tx">D = 0.5</span>, <span class="tx">L = 100</span> µH, <span class="tx">C = 100</span> µF, <span class="tx">R = 10</span> Ω and <span class="tx">f_s = 100</span> kHz: <span class="tx">V_{out} = 48</span> V and <span class="tx">I_{out} = 4.8</span> A. The inductor carries <span class="tx">4.8/0.5 = 9.6</span> A on average, with <span class="tx">\frac{24 × 0.5}{10^{-4} × 10^5} = 1.2</span> A ripple. The output ripple is <span class="tx">\frac{4.8 × 0.5}{10^{-4} × 10^5} = 0.24</span> V, about 32 times the buck converter’s 7.5 mV with the same parts. Power: 24 V × 9.6 A = 230 W in, 48 V × 4.8 A = 230 W out.</p></div>
+</div>
+</section>
+
+<!-- ================= CHAPTER 6 ================= -->
+<section class="chapter" id="ch6">
+<h2><span class="cn">6</span>Buck and boost compared</h2>
+<p class="lede">The same parts, the same physics and the same balance equation, arranged differently, produce opposite results.</p>
+<div class="tblwrap"><table class="tbl"><thead><tr><th>Aspect</th><th>Buck</th><th>Boost</th></tr></thead><tbody>
+<tr><td>Inductor placement</td><td>Between switch node and output; in series with the load</td><td>Between source and switch node; in series with the input</td></tr>
+<tr><td>Current paths</td><td>On: source → Q → L → load. Off: L → load → diode → L</td><td>On: source → L → Q (load fed by C). Off: source → L → diode → load</td></tr>
+<tr><td>On state</td><td>v<sub>L</sub> = V<sub>in</sub> − V<sub>out</sub> &gt; 0; source feeds load and charges L</td><td>v<sub>L</sub> = V<sub>in</sub> &gt; 0; source charges L only; diode blocks</td></tr>
+<tr><td>Off state</td><td>v<sub>L</sub> = −V<sub>out</sub>; L freewheels through the diode; source idle</td><td>v<sub>L</sub> = V<sub>in</sub> − V<sub>out</sub> &lt; 0; L and source in series feed the output</td></tr>
+<tr><td>Energy storage</td><td>L stores only the part needed to bridge the off time</td><td>L stores everything taken from the source during the on time</td></tr>
+<tr><td>Energy transfer</td><td>Load receives energy continuously</td><td>Load receives energy only during the off time</td></tr>
+<tr><td>Capacitor</td><td>Absorbs the inductor ripple; small current</td><td>Supplies the whole load during the on time; large pulsed current</td></tr>
+<tr><td>Inductor voltage polarity</td><td>Reverses at turn-off; switch node pulled to ground</td><td>Reverses at turn-off; switch node pushed up to V<sub>out</sub></td></tr>
+<tr><td>Conversion mechanism</td><td>Averaging (filtering) a pulse train of 0 and V<sub>in</sub></td><td>Adding the inductor’s reversed voltage to V<sub>in</sub></td></tr>
+<tr><td>Duty-cycle law</td><td>V<sub>out</sub> = D V<sub>in</sub>, linear, 0 to V<sub>in</sub></td><td>V<sub>out</sub> = V<sub>in</sub>/(1 − D), from V<sub>in</sub> upward, steepening</td></tr>
+<tr><td>Input current</td><td>Pulsed (zero during the off time)</td><td>Continuous (always the inductor current)</td></tr>
+</tbody></table></div>
+<div class="prose">
+<div class="insight"><b>The fundamental distinction</b>
+<p><strong>Buck:</strong> the inductor controls and transfers energy to the output while maintaining a continuous load current.</p>
+<p><strong>Boost:</strong> the inductor stores energy during the on time and releases it during the off time, with its voltage adding to the input supply.</p></div>
+<p>It is tempting to say “the inductor is at the output, so it bucks; at the input, so it boosts.” That rule happens to work for these two circuits but it is not the reason. What determines the conversion ratio is <strong>which voltages the switching network places across the inductor in each state</strong>, and therefore what volt-second balance demands. Proof: the buck-boost and flyback converters use the same parts again, with the inductor in yet another position, and give <span class="tx">V_{out} = -\frac{D}{1 - D}V_{in}</span>. To analyse any converter, write down <span class="tx">v_L</span> for each switch state and apply equation 1.5.</p>
+</div>
+</section>
+
+<!-- ================= CHAPTER 7 ================= -->
+<section class="chapter" id="ch7">
+<h2><span class="cn">7</span>Laboratory: live circuits</h2>
+<p class="lede">Each converter is simulated component by component. The waveforms come from integrating the circuit equations through every switching interval, not from the formulas above, so you can test the formulas against them.</p>
+<div class="prose">
+<p><strong>How to use the laboratory.</strong> Hover over any component to see its values; click it to edit them. Use <em>On interval</em> and <em>Off interval</em> to freeze the circuit in either switching state, or <em>Play slow motion</em> to watch a period unfold at about a millionth of real speed. Clicking any graph in chapter 8 also moves the circuit to that instant.</p>
+</div>
+<div class="lab" id="lab">
+  <div class="labbar">
+    <div class="seg" role="group" aria-label="Converter"><button data-view="buck" aria-pressed="true">Buck</button><button data-view="boost" aria-pressed="false">Boost</button><button data-view="compare" aria-pressed="false">Compare both</button></div>
+    <div class="seg" role="group" aria-label="Switching state"><button data-st="on" aria-pressed="false">On interval</button><button data-st="off" aria-pressed="false">Off interval</button></div>
+    <button class="btn pri" id="labPlay">Play slow motion</button>
+  </div>
+  <div class="labgrid">
+    <div class="schemcol">
+      <div id="schemHost"></div>
+      <div class="legend"><span><i style="background:var(--or)"></i>driven by the source</span><span><i style="background:var(--teal)"></i>driven by the inductor</span><span><i style="background:#6B5FA8"></i>supplied by the capacitor</span><span>Orange parts are storing energy or conducting; teal parts are releasing energy.</span></div>
+      <div class="caption" id="labCaption" aria-live="polite"></div>
+    </div>
+    <div class="ctrls" id="labCtrls"></div>
+  </div>
+  <div class="readout" id="labReadout"></div>
+
+  <h3 id="ch8" style="font-size:18px;margin:26px 0 4px"><span class="sn">8</span>Laboratory: waveforms</h3>
+  <p class="hint" style="margin:0 0 10px">Three switching periods in steady state. Shaded bands are on intervals; grey bands mark discontinuous conduction. Click any trace to read its exact value at that instant; the circuit above jumps to the same moment.</p>
+  <div class="charts" id="labCharts"></div>
+</div>
+
+<div class="prose">
+<h3><span class="sn">7.1</span>Things to try</h3>
+<ol class="tight">
+<li>Set the buck converter to <span class="tx">D = 0.25</span> and then <span class="tx">0.75</span>. Check that the simulated output matches <span class="tx">DV_{in}</span> and that the inductor-voltage graph has equal positive and negative areas.</li>
+<li>In the buck converter, step through the on interval and watch the capacitor: it discharges early in the interval and charges later, switching exactly where <span class="tx">i_L</span> crosses the load current.</li>
+<li>Switch to the boost converter and freeze the on interval. Confirm that the diode is blocking and the capacitor alone supplies the load.</li>
+<li>Raise the load resistance in either converter until the inductor current touches zero. A grey band appears: the converter has entered discontinuous conduction and the output rises above the formula.</li>
+<li>Use <em>Compare both</em> and move the duty-cycle slider. The buck output changes linearly; the boost output accelerates as <span class="tx">D</span> grows.</li>
+</ol>
+</div>
+</section>
+
+<!-- ================= CHAPTER 9 ================= -->
+<section class="chapter" id="ch9">
+<h2><span class="cn">9</span>Exploring the duty cycle</h2>
+<p class="lede">The two conversion laws side by side, with the physical reason behind each number.</p>
+<div class="lab" id="explorer">
+  <div class="split">
+    <div><div class="bigcv"><canvas id="exCv" aria-label="Output voltage versus duty cycle for buck and boost converters"></canvas></div></div>
+    <div class="ctrls">
+      <div class="ctl"><label for="exD">Duty cycle <span class="tx">D</span></label><span class="ninp"><input type="number" id="exDn" min="0" max="0.95" step="0.01" value="0.5"></span><input type="range" id="exD" min="0" max="0.95" step="0.005" value="0.5" aria-label="Duty cycle"></div>
+      <div class="ctl"><label for="exVn">Input voltage <span class="tx">V_{in}</span></label><span class="ninp"><input type="number" id="exVn" min="1" max="100" step="1" value="12"><em>V</em></span><input type="range" id="exV" min="1" max="60" step="1" value="12" aria-label="Input voltage"></div>
+      <label class="chk"><input type="checkbox" id="exReal"><span>Show the effect of inductor resistance (<span class="tx">r_L/R</span> = 2 %)</span></label>
+      <div class="readout" style="margin:4px 0"><div><span>Buck output</span><b class="bk" id="exBk">—</b></div><div><span>Boost output</span><b class="bs" id="exBs">—</b></div></div>
+      <p class="note" id="exTxt"></p>
+    </div>
+  </div>
+</div>
+<div class="prose">
+<h3><span class="sn">9.1</span>Numerical examples for a 12 V input</h3>
+</div>
+<div class="tblwrap"><table class="tbl" style="max-width:820px"><thead><tr><th>Duty cycle</th><th>Buck V<sub>out</sub></th><th>Boost V<sub>out</sub></th><th>What is happening physically</th></tr></thead><tbody>
+<tr><td>0.25</td><td>3 V</td><td>16 V</td><td>Buck: source connected a quarter of the time. Boost: inductor charges for 1 part and discharges for 3, so it needs only <span class="tx">V_{in}/3</span> = 4 V of extra push.</td></tr>
+<tr><td>0.50</td><td>6 V</td><td>24 V</td><td>Equal times: buck push equals pull (6 V each); boost discharge voltage equals the input.</td></tr>
+<tr><td>0.75</td><td>9 V</td><td>48 V</td><td>Boost discharge time is a third of the charge time, so it must add 3 × 12 = 36 V.</td></tr>
+<tr><td>0.90</td><td>10.8 V</td><td>120 V</td><td>Boost discharges in a ninth of the charge time, adding 108 V. Real losses prevent this (chapter 10).</td></tr>
+</tbody></table></div>
+<div class="prose">
+<p>The buck law is a straight line: every 1 % of duty cycle adds 1 % of <span class="tx">V_{in}</span>. The boost law is a hyperbola: the same 1 % added near <span class="tx">D = 0.9</span> raises the output far more than near <span class="tx">D = 0.1</span>, which makes high-gain boost converters very sensitive to duty-cycle errors.</p>
+</div>
+</section>
+
+<!-- ================= CHAPTER 10 ================= -->
+<section class="chapter" id="ch10">
+<h2><span class="cn">10</span>Operating assumptions and limitations</h2>
+<p class="lede">The derivations rest on idealisations. Knowing which, and what breaks when they fail, is part of understanding the converters.</p>
+<div class="prose">
+<h3><span class="sn">10.1</span>Assumptions behind equations 3.5 and 5.4</h3>
+<ul class="tight">
+<li><strong>Ideal MOSFET:</strong> zero resistance when on, infinite when off, instant switching.</li>
+<li><strong>Ideal diode:</strong> zero forward voltage, no reverse current, instant turn-on and turn-off.</li>
+<li><strong>Ideal inductor:</strong> no winding resistance, no core loss, no saturation.</li>
+<li><strong>Ideal capacitor:</strong> no series resistance (ESR) and large enough that the output ripple is negligible.</li>
+<li><strong>Continuous conduction mode (CCM):</strong> the inductor current never reaches zero.</li>
+<li><strong>Steady state:</strong> every period repeats the last; start-up transients are over.</li>
+</ul>
+
+<h3><span class="sn">10.2</span>Diode forward voltage</h3>
+<p>A real diode drops <span class="tx">V_F</span> (around 0.4 V for a Schottky, 0.7 V for a silicon junction) while conducting. It appears in the off-state inductor voltage, and repeating the volt-second balance gives</p>
+<div class="eq"><span class="m">\text{Buck: } V_{out} = DV_{in} - (1 - D)V_F, \qquad \text{Boost: } V_{out} = \frac{V_{in}}{1 - D} - V_F</span><span class="en">(10.1)</span></div>
+<p>At low output voltages the diode drop is a large fraction of the output, which is why low-voltage buck converters replace the diode with a second MOSFET (synchronous rectification).</p>
+
+<h3><span class="sn">10.3</span>Inductor and switch resistance</h3>
+<p>A winding resistance <span class="tx">r_L</span> carries the full inductor current. In the buck converter it simply forms a divider with the load. In the boost converter the inductor current is <span class="tx">I_{out}/(1 - D)</span>, which grows rapidly at high duty cycle, and the loss grows with its square:</p>
+<div class="eq"><span class="m">\frac{V_{out}}{V_{in}} = \frac{1}{1 - D} \cdot \frac{1}{1 + \frac{r_L}{(1 - D)^2 R}}</span><span class="en">(10.2)</span></div>
+<p>The real boost gain rises to a maximum and then <em>falls</em> as <span class="tx">D \to 1</span>, and efficiency collapses. In practice boost converters are rarely run above a gain of about 4 to 6. Tick the resistance option in chapter 9 to see the curve bend over.</p>
+
+<h3><span class="sn">10.4</span>Discontinuous conduction</h3>
+<p>At light load the average inductor current is small, and the downward ramp can reach zero before the period ends. The diode then turns off and the inductor sits idle with no voltage across it. The inductor voltage now has a third, zero-voltage interval, volt-second balance no longer yields equations 3.5 or 5.4, and the output depends on the load: it rises above the CCM value. The boundary is reached when half the ripple equals the average current, which gives the critical inductances</p>
+<div class="eq"><span class="m">\text{Buck: } L_{crit} = \frac{(1 - D)R}{2f_s}, \qquad \text{Boost: } L_{crit} = \frac{D(1 - D)^2 R}{2f_s}</span><span class="en">(10.3)</span></div>
+<p>The laboratory handles discontinuous conduction exactly: the diode turns off when the current reaches zero.</p>
+<div class="warnbox"><b>In the laboratory</b><p>Tick <em>Include losses</em> in chapter 7 to add a winding resistance and a diode drop. The simulated output moves away from the ideal formula by the amounts predicted in equations 10.1 and 10.2, and the readout shows the resulting efficiency.</p></div>
+</div>
+</section>
+
+<!-- ================= CHAPTER 11 ================= -->
+<section class="chapter" id="ch11">
+<h2><span class="cn">11</span>Learning objectives and self-check</h2>
+<div class="prose">
+<p>After working through this text you should be able to:</p>
+<ul class="tight">
+<li>predict how an inductor’s current will change by looking at the voltage a circuit places across it;</li>
+<li>trace the current paths of a switching circuit in each state, without memorising diagrams, by asking where the inductor current can flow;</li>
+<li>explain why the inductor voltage reverses when its current is interrupted;</li>
+<li>explain physically why the buck converter lowers voltage (it averages a pulse train) and why the boost converter raises it (the inductor’s voltage adds to the input);</li>
+<li>derive both conversion ratios from volt-second balance without notes;</li>
+<li>relate the duty cycle to the charging and discharging times, and through them to the energy transferred and the output voltage;</li>
+<li>connect the shapes of the switching waveforms to the steady-state condition.</li>
+</ul>
+<h3>Check your understanding</h3>
+<details><summary>A buck converter runs at D = 0.4 from 20 V. What is the inductor voltage in each state?</summary><p>The output is 8 V. On: <span class="tx">v_L = 20 - 8 = 12</span> V. Off: <span class="tx">v_L = -8</span> V. Check the balance: <span class="tx">12 × 0.4 = 4.8</span> and <span class="tx">8 × 0.6 = 4.8</span> volt-seconds per unit period.</p></details>
+<details><summary>Why does the boost converter’s output capacitor need to be larger than the buck’s for the same ripple?</summary><p>During the whole on time the boost diode blocks, so the capacitor alone supplies the full load current. In the buck converter the inductor feeds the output in both states and the capacitor only absorbs the small triangular ripple.</p></details>
+<details><summary>In the boost converter, what would happen if the MOSFET turned off and the diode were open-circuit?</summary><p>The inductor current would have nowhere to go. Its voltage would rise without limit (equation 1.1 with a very large negative <span class="tx">di/dt</span>) until the MOSFET broke down, dumping the stored energy <span class="tx">\frac{1}{2}LI^2</span> into it.</p></details>
+<details><summary>Does doubling the inductance change the output voltage?</summary><p>Not in continuous conduction: <span class="tx">L</span> cancels in both derivations. It halves the current ripple and, by lowering the critical load, keeps the converter in CCM down to lighter loads.</p></details>
+<details><summary>A boost converter is set to D = 0.8 from 10 V but measures only 38 V. Give a likely cause.</summary><p>The ideal output is 50 V. At this duty cycle the inductor current is five times the load current, so even a small winding or switch resistance causes a large drop (equation 10.2), together with the diode drop (equation 10.1).</p></details>
+</div>
+</section>
+
+<!-- ================= REFERENCE ================= -->
+<section class="chapter ref" id="ref">
+<h2><span class="cn">R</span>Formula reference sheet</h2>
+<div class="refgrid">
+  <h4>Fundamentals</h4>
+  <div class="eq"><span class="m">v_L = L \frac{di_L}{dt}</span><span class="en">1.1</span></div>
+  <div class="eq"><span class="m">E_L = \frac{1}{2}LI_L^2</span><span class="en">1.3</span></div>
+  <div class="eq"><span class="m">i_C = C \frac{dv_C}{dt}</span><span class="en">§1.6</span></div>
+  <div class="eq"><span class="m">\langle v_L \rangle = 0, \quad \langle i_C \rangle = 0</span><span class="en">1.5</span></div>
+  <div class="eq"><span class="m">T = \frac{1}{f_s}, \quad t_{ON} = DT</span><span class="en">3.1</span></div>
+  <div class="eq"><span class="m">t_{OFF} = (1 - D)T</span><span class="en">3.1</span></div>
+  <h4>Buck converter</h4>
+  <div class="eq"><span class="m">V_{out} = DV_{in}</span><span class="en">3.5</span></div>
+  <div class="eq"><span class="m">v_{L,ON} = V_{in} - V_{out}, \quad v_{L,OFF} = -V_{out}</span><span class="en">2.1</span></div>
+  <div class="eq"><span class="m">I_L = I_{out}, \quad I_{in} = DI_{out}</span><span class="en">3.7</span></div>
+  <div class="eq"><span class="m">\Delta I_L = \frac{V_{out}(1 - D)}{Lf_s}</span><span class="en">3.8</span></div>
+  <div class="eq"><span class="m">\Delta V_{out} = \frac{\Delta I_L}{8Cf_s}</span><span class="en">3.8</span></div>
+  <div class="eq"><span class="m">L_{crit} = \frac{(1 - D)R}{2f_s}</span><span class="en">10.3</span></div>
+  <h4>Boost converter</h4>
+  <div class="eq"><span class="m">V_{out} = \frac{V_{in}}{1 - D}</span><span class="en">5.4</span></div>
+  <div class="eq"><span class="m">v_{L,ON} = V_{in}, \quad v_{L,OFF} = V_{in} - V_{out}</span><span class="en">4.1</span></div>
+  <div class="eq"><span class="m">I_L = I_{in} = \frac{I_{out}}{1 - D}</span><span class="en">5.5</span></div>
+  <div class="eq"><span class="m">\Delta I_L = \frac{V_{in}D}{Lf_s}</span><span class="en">5.6</span></div>
+  <div class="eq"><span class="m">\Delta V_{out} = \frac{I_{out}D}{Cf_s}</span><span class="en">5.6</span></div>
+  <div class="eq"><span class="m">L_{crit} = \frac{D(1 - D)^2R}{2f_s}</span><span class="en">10.3</span></div>
+  <h4>Non-ideal corrections</h4>
+  <div class="eq"><span class="m">\text{Buck: } V_{out} = DV_{in} - (1 - D)V_F</span><span class="en">10.1</span></div>
+  <div class="eq"><span class="m">\text{Boost: } V_{out} = \frac{V_{in}}{1 - D} - V_F</span><span class="en">10.1</span></div>
+</div>
+<p class="endnote">The laboratory integrates the switched circuit equations with a fourth-order Runge–Kutta method and finds the periodic steady state by a shooting method, so the graphs show the exact ideal (or lossy) waveforms rather than sketches built from the formulas.</p>
+</section>
+</article>
+</div>
+<div id="tip" class="tip" role="tooltip"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= typesetting ================= */
+const MAC={'\\Delta':'Δ','\\,':'\u2009','\\;':'\u2004','\\quad':'\u2003','\\Longleftrightarrow':'⟺','\\langle':'⟨','\\rangle':'⟩','\\int':'∫','\\to':'→','\\cdot':'·'};
+function esc(s){return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function tex(src){
+  let s=src,i=0;
+  function arg(sub,sup){while(s[i]===' ')i++;if(s[i]==='{'){i++;return grp(sub);}
+    if(sup&&/[0-9]/.test(s[i]||'')){let j=i;while(j<s.length&&/[0-9]/.test(s[j]))j++;const w=s.slice(i,j);i=j;return w;}
+    if(sup&&/[A-Za-z]/.test(s[i]||'')){const w=s[i++];return letters(w);}
+    if(/[A-Za-z0-9]/.test(s[i]||'')){let j=i;while(j<s.length&&/[A-Za-z0-9]/.test(s[j]))j++;const w=s.slice(i,j);i=j;return sub?esc(w):letters(w);}
+    const c=s[i++]||'';return esc(c);}
+  function letters(w){return w.replace(/[A-Za-z]/g,c=>`<i>${c}</i>`);}
+  function grp(sub){let out='';
+    while(i<s.length){const c=s[i];
+      if(c==='}'){i++;return out;}
+      if(c==='{'){i++;out+=grp(sub);continue;}
+      if(c==='\\'){
+        if(s.startsWith('\\frac',i)){i+=5;const a=arg(sub),b=arg(sub);out+=`<span class="fr"><span>${a}</span><span>${b}</span></span>`;continue;}
+        if(s.startsWith('\\text',i)){i+=5;while(s[i]===' ')i++;i++;let j=s.indexOf('}',i);out+=esc(s.slice(i,j));i=j+1;continue;}
+        if(s.startsWith('\\underbrace',i)){i+=11;const a=arg(sub);let b='';while(s[i]===' ')i++;if(s[i]==='_'){i++;b=arg(true);}out+=`<span style="display:inline-flex;flex-direction:column;align-items:center;vertical-align:top"><span style="border-bottom:1.5px solid currentColor;border-radius:0 0 6px 6px;padding:0 4px 2px">${a}</span><span style="font-size:.72em;color:var(--or-d)">${b}</span></span>`;continue;}
+        let hit=false;for(const k of Object.keys(MAC).sort((a,b)=>b.length-a.length))if(s.startsWith(k,i)){out+=MAC[k];i+=k.length;hit=true;break;}
+        if(!hit){out+='\\';i++;}continue;}
+      if(c==='_'||c==='^'){i++;const a=c==='_'?arg(true):arg(false,true);out+=c==='_'?`<sub>${a}</sub>`:`<sup>${a}</sup>`;continue;}
+      if(/[A-Za-z]/.test(c)){let j=i;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(i,j);i=j;out+=sub?esc(w):letters(w);continue;}
+      if(c==='-'){out+='−';i++;continue;}
+      out+=esc(c);i++;}
+    return out;}
+  return grp(false);
+}
+function typeset(root){
+  root.querySelectorAll('.tx,.eq .m').forEach(el=>{if(el.dataset.done)return;el.innerHTML=tex(el.textContent);el.dataset.done=1;});
+  root.querySelectorAll('.why').forEach(el=>{if(el.dataset.done)return;el.innerHTML=esc(el.textContent).replace(/_([A-Za-z]+)/g,'<sub>$1</sub>');el.dataset.done=1;});
+  root.querySelectorAll('svg text,svg tspan').forEach(t=>{
+    if(t.children.length||!t.textContent.includes('_'))return;
+    t.innerHTML=esc(t.textContent).replace(/_(\{[^}]+\}|[A-Za-z0-9]+)/g,(m,g)=>`<tspan baseline-shift="sub" font-size="75%">${g.replace(/[{}]/g,'')}</tspan>`);
+  });
+}
+
+/* ================= formatting ================= */
+function si(v,u='',p=4){
+  if(v==null||!Number.isFinite(v))return'—';if(Math.abs(v)<1e-15)return'0'+(u?' '+u:'');
+  const a=Math.abs(v),T=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n']];
+  let m=1e-9,s='n';for(const[mm,ss]of T)if(a>=mm*0.99995){m=mm;s=ss;break;}
+  let str=(v/m).toPrecision(p);if(str.includes('e'))str=String(+str);
+  return str.replace('-','−')+((u||s)?' '+s+u:'');
+}
+const sv=(v,u)=>si(v,u,4).replace(/(\.\d*?)0+(?=\s|$)/,'$1').replace(/\.(?=\s|$)/,'');
+function lb(t,n,x){let a=0,b=n;while(a<b){const m=(a+b)>>1;if(t[m]<x)a=m+1;else b=m;}return a;}
+function niceStep(r,target){if(!(r>0))return 1;const raw=r/target,e=Math.floor(Math.log10(raw)),f=raw/10**e;return(f<1.5?1:f<3?2:f<7?5:10)*10**e;}
+const decPl=s=>s>=1?0:Math.min(6,Math.ceil(-Math.log10(s)-1e-9));
+
+/* ================= simulation ================= */
+/* states: 0 MOSFET on, 1 off with diode conducting, 2 off with diode off (DCM) */
+function deriv(kind,P,on,iL,vC){
+  let vL,iC,mode;
+  if(kind==='buck'){
+    if(on){vL=P.vin-iL*P.rL-vC;mode=0;}
+    else{vL=-P.vf-iL*P.rL-vC;mode=1;if(iL<=1e-12&&vL<0){vL=0;mode=2;}}
+    iC=(mode===2?0:iL)-vC/P.R;
+  }else{
+    if(on){vL=P.vin-iL*P.rL;mode=0;iC=-vC/P.R;}
+    else{vL=P.vin-iL*P.rL-P.vf-vC;mode=1;if(iL<=1e-12&&vL<0){vL=0;mode=2;}iC=(mode===2?0:iL)-vC/P.R;}
+  }
+  return[mode===2?0:vL/P.L,iC/P.C,vL,iC,mode];
+}
+function outputs(kind,P,on,iL,vC){
+  const d=deriv(kind,P,on,iL,vC),mode=d[4],vLi=d[2];
+  const vLt=mode===2?0:vLi+iL*P.rL; // terminal voltage including winding resistance
+  let iin,vds;
+  if(kind==='buck'){iin=on?iL:0;vds=on?0:mode===1?P.vin+P.vf:P.vin-vC;}
+  else{iin=iL;vds=on?0:mode===1?vC+P.vf:P.vin;}
+  return{mode,vL:vLt,vLi,iC:d[3],iin,vds,vg:on?1:0};
+}
+function runCycle(kind,P,x,N,rec){
+  let iL=x[0],vC=x[1],t=0;const T=1/P.fs,tOn=P.D*T,nOn=Math.max(3,Math.round(N*P.D)),nOff=Math.max(3,N-nOn);
+  for(const[on,dur,n]of[[true,tOn,nOn],[false,T-tOn,nOff]]){
+    const h=dur/n;if(rec)rec(t,on,iL,vC);
+    for(let j=0;j<n;j++){
+      const f=(a,b)=>deriv(kind,P,on,a,b);
+      const k1=f(iL,vC),k2=f(iL+k1[0]*h/2,vC+k1[1]*h/2),k3=f(iL+k2[0]*h/2,vC+k2[1]*h/2),k4=f(iL+k3[0]*h,vC+k3[1]*h);
+      iL+=h*(k1[0]+2*k2[0]+2*k3[0]+k4[0])/6;vC+=h*(k1[1]+2*k2[1]+2*k3[1]+k4[1])/6;
+      if(!on&&iL<0)iL=0;t+=h;if(rec)rec(t,on,iL,vC);
+    }
+  }
+  return[iL,vC];
+}
+function simulate(kind,P){
+  const D=P.D;let vo=kind==='buck'?D*P.vin:P.vin/(1-D),il=kind==='buck'?vo/P.R:vo/(P.R*(1-D));
+  let x=[il,vo];const N=240;let ok=false;
+  for(let it=0;it<16;it++){
+    const F=runCycle(kind,P,x,N),g=[F[0]-x[0],F[1]-x[1]];
+    if(Math.abs(g[0])<1e-9*Math.max(1,Math.abs(x[0]))&&Math.abs(g[1])<1e-9*Math.max(1,Math.abs(x[1]))){ok=true;break;}
+    const e0=1e-6*Math.max(1,Math.abs(x[0])),e1=1e-6*Math.max(1,Math.abs(x[1]));
+    const Fa=runCycle(kind,P,[x[0]+e0,x[1]],N),Fb=runCycle(kind,P,[x[0],x[1]+e1],N);
+    const a=(Fa[0]-F[0])/e0-1,b=(Fb[0]-F[0])/e1,c=(Fa[1]-F[1])/e0,d=(Fb[1]-F[1])/e1-1,det=a*d-b*c;
+    if(!Number.isFinite(det)||Math.abs(det)<1e-14)break;
+    let dx0=(-g[0]*d+g[1]*b)/det,dx1=(g[0]*c-g[1]*a)/det;
+    const lim=Math.max(1,Math.abs(x[1]));if(Math.abs(dx1)>lim){const s=lim/Math.abs(dx1);dx0*=s;dx1*=s;}
+    x=[Math.max(0,x[0]+dx0),x[1]+dx1];
+  }
+  if(!ok){for(let k=0;k<6000;k++){const F=runCycle(kind,P,x,80);if(Math.abs(F[1]-x[1])<1e-10*Math.max(1,Math.abs(x[1]))&&Math.abs(F[0]-x[0])<1e-9){x=F;break;}x=F;}}
+  const R={t:[],iL:[],vL:[],iC:[],vo:[],iin:[],vds:[],vg:[],md:[]},T=1/P.fs;
+  for(let c=0;c<3;c++){x=runCycle(kind,P,x,600,(t,on,iL,vC)=>{const o=outputs(kind,P,on,iL,vC);R.t.push(c*T+t);R.iL.push(iL);R.vL.push(o.vL);R.iC.push(o.iC);R.vo.push(vC);R.iin.push(o.iin);R.vds.push(o.vds);R.vg.push(o.vg);R.md.push(o.mode);});}
+  for(const k in R)R[k]=k==='md'?Uint8Array.from(R[k]):Float64Array.from(R[k]);
+  R.n=R.t.length;
+  const st=k=>{let mx=-Infinity,mn=Infinity,s=0;const y=R[k],t=R.t;for(let i=0;i<R.n;i++){if(y[i]>mx)mx=y[i];if(y[i]<mn)mn=y[i];if(i<R.n-1)s+=(y[i]+y[i+1])*0.5*(t[i+1]-t[i]);}return{max:mx,min:mn,avg:s/(t[R.n-1]-t[0])};};
+  R.s={};for(const k of['iL','vL','iC','vo','iin','vds'])R.s[k]=st(k);
+  R.dcm=R.md.some(m=>m===2);R.P=P;R.kind=kind;R.T=T;
+  R.vo_avg=R.s.vo.avg;R.io=R.vo_avg/P.R;R.pin=P.vin*R.s.iin.avg;R.pout=(()=>{let s=0;for(let i=0;i<R.n-1;i++)s+=0.5*(R.vo[i]**2+R.vo[i+1]**2)/P.R*(R.t[i+1]-R.t[i]);return s/(R.t[R.n-1]-R.t[0]);})();
+  R.ideal=kind==='buck'?P.D*P.vin:P.vin/(1-P.D);
+  return R;
+}
+
+/* ================= schematics ================= */
+const BUCK=`
+  <path class="w" d="M60,70 H130 M210,70 H270 M390,70 H590 V125 M590,185 V240 H60 V170 M60,140 V70 M250,70 V110 M250,135 V240 M490,70 V140 M490,152 V240"/>
+  <circle class="dot" cx="250" cy="70" r="3.5"/><circle class="dot" cx="490" cy="70" r="3.5"/><circle class="dot" cx="490" cy="240" r="3.5"/><circle class="dot" cx="250" cy="240" r="3.5"/>
+  <path class="gnd" d="M330,240 V250 M318,250 H342 M322,256 H338 M326,262 H334"/>
+  <text class="st" x="176" y="92">switch node</text>
+  <g class="comp" data-c="vin"><rect class="hit" x="30" y="120" width="90" height="70" rx="5"/>
+    <path class="sym" d="M42,140 H78 M50,150 H70 M42,160 H78 M50,170 H70"/>
+    <text class="lbl" x="86" y="140">+</text><text class="lbl" x="86" y="160">V_in</text><text class="val" x="86" y="176" data-v="vin"></text></g>
+  <g class="comp" data-c="q"><rect class="hit" x="124" y="4" width="92" height="80" rx="5"/>
+    <rect class="drv" x="142" y="8" width="56" height="22" rx="4"/><text x="170" y="23" text-anchor="middle" font-size="11" font-weight="700">PWM</text>
+    <path class="w" d="M170,30 V48"/>
+    <path class="sym" d="M150,48 H190"/>
+    <path class="sym chan" d="M152,56 H162 M165,56 H175 M178,56 H188" stroke-width="3"/>
+    <path class="sym" d="M130,70 H155 V56 M185,56 V70 H210 M170,70 V60" stroke-width="1.8"/>
+    <text class="lbl" x="214" y="44">Q</text><text class="st" x="214" y="58" data-s="q"></text></g>
+  <g class="comp" data-c="d"><rect class="hit" x="226" y="98" width="88" height="48" rx="5"/>
+    <path class="sym dio" d="M250,110 L237,135 H263 Z"/><path class="sym" d="M236,110 H264"/>
+    <text class="lbl" x="270" y="122">D</text><text class="st" x="270" y="138" data-s="d"></text></g>
+  <g class="comp" data-c="l"><rect class="hit" x="266" y="30" width="128" height="58" rx="5"/>
+    <path class="sym coil" d="M270,70 A15,15 0 0,1 300,70 A15,15 0 0,1 330,70 A15,15 0 0,1 360,70 A15,15 0 0,1 390,70"/>
+    <text class="lbl" x="296" y="44">L</text><text class="val" x="310" y="44" data-v="L"></text><text class="st" x="330" y="94" text-anchor="middle" data-s="l"></text></g>
+  <g class="comp" data-c="c"><rect class="hit" x="466" y="122" width="88" height="48" rx="5"/>
+    <path class="sym plate" d="M472,140 H508 M472,152 H508"/>
+    <text class="lbl" x="514" y="142">C</text><text class="val" x="514" y="158" data-v="C"></text><text class="st" x="440" y="200" data-s="c"></text></g>
+  <g class="comp" data-c="r"><rect class="hit" x="572" y="118" width="76" height="74" rx="5"/>
+    <path class="sym" d="M590,125 L600,131 L580,141 L600,151 L580,161 L600,171 L580,181 L590,185"/>
+    <text class="lbl" x="608" y="152">R</text><text class="val" x="608" y="168" data-v="R"></text></g>
+  <text class="lbl" x="610" y="76">+ V_out</text><text class="val" x="610" y="94" data-v="vo"></text>`;
+const BOOST=`
+  <path class="w" d="M60,70 H110 M230,70 H300 M324,70 H590 V125 M590,185 V240 H60 V170 M60,140 V70 M270,70 V155 H258 M258,185 H270 V240 M490,70 V140 M490,152 V240"/>
+  <circle class="dot" cx="270" cy="70" r="3.5"/><circle class="dot" cx="490" cy="70" r="3.5"/><circle class="dot" cx="490" cy="240" r="3.5"/><circle class="dot" cx="270" cy="240" r="3.5"/>
+  <path class="gnd" d="M380,240 V250 M368,250 H392 M372,256 H388 M376,262 H384"/>
+  <text class="st" x="278" y="128">switch node</text>
+  <g class="comp" data-c="vin"><rect class="hit" x="30" y="120" width="76" height="70" rx="5"/>
+    <path class="sym" d="M42,140 H78 M50,150 H70 M42,160 H78 M50,170 H70"/>
+    <text class="lbl" x="84" y="140">+</text><text class="lbl" x="84" y="160">V_in</text><text class="val" x="84" y="176" data-v="vin"></text></g>
+  <g class="comp" data-c="l"><rect class="hit" x="106" y="30" width="128" height="58" rx="5"/>
+    <path class="sym coil" d="M110,70 A15,15 0 0,1 140,70 A15,15 0 0,1 170,70 A15,15 0 0,1 200,70 A15,15 0 0,1 230,70"/>
+    <text class="lbl" x="136" y="44">L</text><text class="val" x="150" y="44" data-v="L"></text><text class="st" x="170" y="94" text-anchor="middle" data-s="l"></text></g>
+  <g class="comp" data-c="q"><rect class="hit" x="150" y="140" width="130" height="62" rx="5"/>
+    <rect class="drv" x="158" y="159" width="56" height="22" rx="4"/><text x="186" y="174" text-anchor="middle" font-size="11" font-weight="700">PWM</text>
+    <path class="w" d="M214,170 H240"/>
+    <path class="sym" d="M240,150 V190"/>
+    <path class="sym chan" d="M248,151 V161 M248,164 V176 M248,179 V189" stroke-width="3"/>
+    <path class="sym" d="M258,155 H248 M258,185 H248 M270,170 H250" stroke-width="1.8"/>
+    <text class="lbl" x="282" y="166">Q</text><text class="st" x="282" y="182" data-s="q"></text></g>
+  <g class="comp" data-c="d"><rect class="hit" x="290" y="40" width="66" height="70" rx="5"/>
+    <path class="sym dio" d="M300,58 L324,70 L300,82 Z"/><path class="sym" d="M324,58 V82"/>
+    <text class="lbl" x="304" y="50">D</text><text class="st" x="312" y="100" text-anchor="middle" data-s="d"></text></g>
+  <g class="comp" data-c="c"><rect class="hit" x="466" y="122" width="88" height="48" rx="5"/>
+    <path class="sym plate" d="M472,140 H508 M472,152 H508"/>
+    <text class="lbl" x="514" y="142">C</text><text class="val" x="514" y="158" data-v="C"></text><text class="st" x="440" y="200" data-s="c"></text></g>
+  <g class="comp" data-c="r"><rect class="hit" x="572" y="118" width="76" height="74" rx="5"/>
+    <path class="sym" d="M590,125 L600,131 L580,141 L600,151 L580,161 L600,171 L580,181 L590,185"/>
+    <text class="lbl" x="608" y="152">R</text><text class="val" x="608" y="168" data-v="R"></text></g>
+  <text class="lbl" x="610" y="76">+ V_out</text><text class="val" x="610" y="94" data-v="vo"></text>`;
+const FLOWS={
+  buck:{
+    0:(s)=>[['fs','M60,240 V70 H450',s.iL],['fs','M450,70 H590 V240',s.io],['fs','M590,240 H60',s.iL],s.iC>=0?['fs','M450,70 H490 V240',s.iC]:['fc','M490,240 V70 H530',-s.iC]],
+    1:(s)=>[['fl','M250,240 V70 H450',s.iL],['fl','M450,70 H590 V240',s.io],['fl','M590,240 H250',s.iL],s.iC>=0?['fl','M450,70 H490 V240',s.iC]:['fc','M490,240 V70 H530',-s.iC]],
+    2:(s)=>[['fc','M490,240 V70 H590 V240 H500',s.io]]},
+  boost:{
+    0:(s)=>[['fs','M60,240 V70 H270 V240 H60',s.iL],['fc','M490,240 V70 H590 V240 H500',s.io]],
+    1:(s)=>[['fl','M60,240 V70 H450',s.iL],['fl','M450,70 H590 V240',s.io],['fl','M590,240 H60',s.iL],s.iC>=0?['fl','M450,70 H490 V240',s.iC]:['fc','M490,240 V70 H530',-s.iC]],
+    2:(s)=>[['fc','M490,240 V70 H590 V240 H500',s.io]]}
+};
+let SCH_ID=0;
+function makeSchem(kind,host,interactive){
+  const id='s'+(++SCH_ID);
+  host.innerHTML=`<svg viewBox="0 0 700 272" class="schem${interactive?' interactive':''}" data-kind="${kind}" role="group" aria-label="${kind} converter schematic">
+    <defs>${['fs','fl','fc'].map(c=>`<marker id="${id}${c}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0,0 L10,5 L0,10z" fill="${c==='fs'?'#DD5E10':c==='fl'?'#0F6C68':'#6B5FA8'}"/></marker>`).join('')}</defs>
+    ${kind==='buck'?BUCK:BOOST}<g class="flows"></g></svg>`;
+  const svg=host.querySelector('svg');typeset(host);
+  return{kind,svg,id,flows:svg.querySelector('.flows')};
+}
+function snapshot(R,tc){
+  let i=Math.min(R.n-1,lb(R.t,R.n,tc));
+  if(i>0&&R.t[i]===R.t[i-1]&&i+1<R.n)i++;
+  return{i,t:R.t[i],md:R.md[i],iL:R.iL[i],vL:R.vL[i],iC:R.iC[i],vo:R.vo[i],iin:R.iin[i],io:R.vo[i]/R.P.R,P:R.P,R};
+}
+function setSchem(S,snap){
+  const P=snap.P,svg=S.svg,on=snap.md===0;
+  const cls=(c,list)=>{const g=svg.querySelector(`.comp[data-c="${c}"]`);if(!g)return;['on','off','cond','block','store','release','charge','discharge'].forEach(k=>g.classList.toggle(k,list.includes(k)));};
+  const pIn=snap.vL*snap.iL;
+  cls('q',[on?'on':'off']);cls('d',[snap.md===1?'cond':'block']);
+  cls('l',[Math.abs(snap.iL)<1e-6?'':pIn>0?'store':'release']);
+  cls('c',[snap.iC>=0?'charge':'discharge']);
+  const st=(c,txt)=>{const e=svg.querySelector(`[data-s="${c}"]`);if(e)e.textContent=txt;};
+  st('q',on?'ON':'OFF');
+  const vrev=S.kind==='buck'?P.vin:snap.vo;
+  st('d',snap.md===1?'conducting':`blocking ${sv(snap.md===2?(S.kind==='buck'?snap.vo:snap.vo-P.vin):vrev,'V')}`);
+  st('l',Math.abs(snap.iL)<1e-6?'no current, no stored energy':`${pIn>0?'storing':'releasing'} energy, v_L ${snap.vL>=0?'+':''}${sv(snap.vL,'V')}`);
+  st('c',`${snap.iC>=0?'charging':'discharging'} ${sv(Math.abs(snap.iC),'A')}`);
+  const val=(k,txt)=>svg.querySelectorAll(`[data-v="${k}"]`).forEach(e=>e.textContent=txt);
+  val('vin',sv(P.vin,'V'));val('L',sv(P.L,'H'));val('C',sv(P.C,'F'));val('R',sv(P.R,'Ω'));val('vo',sv(snap.R.vo_avg,'V'));
+  const ref=Math.max(1e-6,Math.abs(snap.R.s.iL.max),snap.R.io);
+  S.flows.innerHTML=FLOWS[S.kind][snap.md](snap).filter(f=>Math.abs(f[2])>1e-6).map(([c,d,i])=>{
+    const dur=Math.max(.35,Math.min(2.6,0.9*ref/Math.abs(i)));
+    return `<path class="flow ${c}" d="${d}" marker-end="url(#${S.id}${c})" style="animation-duration:${dur.toFixed(2)}s"/>`;}).join('');
+  svg.querySelectorAll('[data-s="l"]').forEach(t=>{t.innerHTML=esc(t.textContent).replace('v_L','v<tspan baseline-shift="sub" font-size="75%">L</tspan>');});
+}
+
+/* ================= laboratory ================= */
+const LP={vin:24,fs:100e3,D:0.5,L:100e-6,C:100e-6,R:10,rL:0,vf:0,loss:false,rLv:0.1,vfv:0.7};
+const CTRL=[
+ {k:'vin',name:'Input voltage',sym:'V_{in}',unit:'V',sc:1,min:1,max:100,step:0.5,smax:60},
+ {k:'fs',name:'Switching frequency',sym:'f_s',unit:'kHz',sc:1e3,min:5,max:1000,step:5,smax:500},
+ {k:'D',name:'Duty cycle',sym:'D',unit:'',sc:1,min:0.05,max:0.95,step:0.01,smax:0.95,sstep:0.005},
+ {k:'L',name:'Inductance',sym:'L',unit:'µH',sc:1e-6,min:1,max:5000,step:5,smax:1000},
+ {k:'C',name:'Output capacitance',sym:'C',unit:'µF',sc:1e-6,min:1,max:5000,step:5,smax:1000},
+ {k:'R',name:'Load resistance',sym:'R',unit:'Ω',sc:1,min:0.5,max:500,step:0.5,smax:200},
+];
+const LAB={view:'buck',tc:0,play:false,raf:0,res:{},schems:[],pins:{}};
+const getP=()=>({vin:LP.vin,fs:LP.fs,D:LP.D,L:LP.L,C:LP.C,R:LP.R,rL:LP.loss?LP.rLv:0,vf:LP.loss?LP.vfv:0});
+function buildCtrls(){
+  let h=CTRL.map(c=>{const v=+(LP[c.k]/c.sc).toPrecision(6);return `<div class="ctl"><label for="n-${c.k}">${c.name} <span class="tx">${c.sym}</span></label><span class="ninp"><input type="number" id="n-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.max}" step="${c.step}" value="${v}"><em>${c.unit}</em></span><input type="range" id="r-${c.k}" data-k="${c.k}" min="${c.min}" max="${c.smax}" step="${c.sstep||c.step}" value="${v}" aria-label="${c.name}"></div>`;}).join('');
+  h+=`<div class="losses"><label class="chk"><input type="checkbox" id="lossChk"> Include losses</label>
+    <div class="ctl"><label for="n-rL">Winding resistance <span class="tx">r_L</span></label><span class="ninp"><input type="number" id="n-rL" min="0" max="10" step="0.01" value="${LP.rLv}"><em>Ω</em></span></div>
+    <div class="ctl"><label for="n-vf">Diode forward voltage <span class="tx">V_F</span></label><span class="ninp"><input type="number" id="n-vf" min="0" max="3" step="0.05" value="${LP.vfv}"><em>V</em></span></div></div>`;
+  const host=$('labCtrls');host.innerHTML=h;
+  typeset(host);
+  host.addEventListener('input',e=>{
+    const k=e.target.dataset.k;
+    if(k){const c=CTRL.find(q=>q.k===k);let v=parseFloat(e.target.value);if(!Number.isFinite(v))return;v=Math.min(c.max,Math.max(c.min,v));LP[k]=v*c.sc;
+      for(const pre of['n-','r-','p-']){const el=$(pre+k);if(el&&el!==e.target)el.value=+v.toPrecision(6);}
+      relab();return;}
+    if(e.target.id==='lossChk'){LP.loss=e.target.checked;relab();}
+    if(e.target.id==='n-rL'){const v=parseFloat(e.target.value);if(v>=0){LP.rLv=v;if(LP.loss)relab();}}
+    if(e.target.id==='n-vf'){const v=parseFloat(e.target.value);if(v>=0){LP.vfv=v;if(LP.loss)relab();}}
+  });
+}
+let relabT=0;function relab(){if(relabT)return;relabT=requestAnimationFrame(()=>{relabT=0;computeLab();renderLab();});}
+function computeLab(){const P=getP();LAB.res.buck=simulate('buck',P);LAB.res.boost=simulate('boost',P);LAB.pins={};}
+function buildSchems(){
+  const host=$('schemHost');host.innerHTML='';LAB.schems=[];
+  const kinds=LAB.view==='compare'?['buck','boost']:[LAB.view];
+  for(const k of kinds){const box=document.createElement('div');box.className='schembox';host.appendChild(box);
+    const inner=document.createElement('div');box.appendChild(inner);
+    if(kinds.length>1){const t=document.createElement('span');t.className='tag';t.textContent=k==='buck'?'Buck':'Boost';box.appendChild(t);}
+    const S=makeSchem(k,inner,true);LAB.schems.push(S);wireComps(S,box);}
+  let pop=$('labPop');if(!pop){pop=document.createElement('div');pop.id='labPop';pop.className='pop';pop.setAttribute('role','dialog');}
+  $('schemHost').style.position='relative';$('schemHost').appendChild(pop);
+}
+function renderLab(){
+  for(const S of LAB.schems)setSchem(S,snapshot(LAB.res[S.kind],LAB.tc));
+  renderCaption();renderReadout();drawCharts();refreshPop();
+}
+function renderCaption(){
+  const parts=LAB.schems.map(S=>{const s=snapshot(LAB.res[S.kind],LAB.tc),P=s.P,b=S.kind==='buck';
+    const vL=sv(s.vL,'V'),slope=si(s.vL/P.L*1e-6,'A/µs',3);let t;
+    if(s.md===0)t=b?`<b>MOSFET on, diode blocking.</b> The inductor sees v<sub>L</sub> = V<sub>in</sub> − V<sub>out</sub> = ${vL}, so i<sub>L</sub> rises at ${slope}. The source feeds the load and stores energy in L.`
+      :`<b>MOSFET on, diode blocking.</b> The inductor is connected across the source: v<sub>L</sub> = V<sub>in</sub> = ${vL}, and i<sub>L</sub> rises at ${slope}. All source energy goes into L; the capacitor alone feeds the load.`;
+    else if(s.md===1)t=b?`<b>MOSFET off, diode freewheeling.</b> The inductor keeps its current flowing, so its voltage reverses: v<sub>L</sub> = ${vL}. i<sub>L</sub> falls at ${si(Math.abs(s.vL/P.L*1e-6),'A/µs',3)} and its stored energy flows to the load.`
+      :`<b>MOSFET off, diode conducting.</b> The inductor voltage reverses to ${vL} and adds to V<sub>in</sub>, lifting the switch node to V<sub>out</sub>. Source and inductor together drive ${sv(s.iL,'A')} into the output.`;
+    else t=`<b>Discontinuous conduction.</b> The inductor current has reached zero, so the diode has turned off and v<sub>L</sub> = 0. The capacitor alone supplies the load until the MOSFET turns on again.`;
+    t+=` Capacitor ${s.iC>=0?'charging':'discharging'} at ${sv(Math.abs(s.iC),'A')}.`;
+    return (LAB.schems.length>1?`<b>${b?'Buck':'Boost'}:</b> `:'')+t;});
+  const s0=snapshot(LAB.res[LAB.schems[0].kind],LAB.tc);
+  $('labCaption').innerHTML=`<span style="color:var(--muted)">t = ${si(LAB.tc,'s')}.</span> `+parts.join('<br>');
+  document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.st==='on')===(s0.md===0)&&!LAB.play?'true':'false'));
+}
+function renderReadout(){
+  const cells=[];const kinds=LAB.view==='compare'?['buck','boost']:[LAB.view];
+  for(const k of kinds){const R=LAB.res[k],c=k==='buck'?'bk':'bs',pre=kinds.length>1?(k==='buck'?'Buck ':'Boost '):'';const P=R.P;
+    cells.push([pre+'output (simulated)',si(R.vo_avg,'V'),c],[pre+'ideal formula',`${si(R.ideal,'V')}`,''],[pre+'inductor ripple Δi_L',si(R.s.iL.max-R.s.iL.min,'A'),''],[pre+'output ripple ΔV_out',si(R.s.vo.max-R.s.vo.min,'V'),''],
+      [pre+'average i_L',si(R.s.iL.avg,'A'),''],[pre+'average input current',si(R.s.iin.avg,'A'),''],[pre+'conduction mode',R.dcm?'DCM':'CCM',R.dcm?c:'']);
+    if(LP.loss)cells.push([pre+'efficiency',(R.pout/R.pin*100).toFixed(1)+' %','']);}
+  $('labReadout').innerHTML=cells.map(([a,b,c])=>`<div><span>${a.replace(/_([A-Za-z]+)/g,'<sub>$1</sub>')}</span><b class="${c}">${b}</b></div>`).join('');
+}
+/* ---- component hover and edit ---- */
+const COMPINFO={
+  vin:{n:'Input source V<sub>in</sub>',d:'The DC supply.',k:['vin'],live:R=>[['Average input current',si(R.s.iin.avg,'A')],['Input power',si(R.pin,'W')]]},
+  q:{n:'MOSFET Q',d:'The controlled switch, on for a fraction D of each period.',k:['fs','D'],live:R=>[['On time',si(R.P.D/R.P.fs,'s')],['Off time',si((1-R.P.D)/R.P.fs,'s')],['Peak drain current',si(R.kind==='buck'?R.s.iL.max:R.s.iL.max,'A')],['Blocking voltage when off',si(R.s.vds.max,'V')]]},
+  d:{n:'Diode D',d:'Conducts the inductor current while the MOSFET is off; blocks while it is on.',k:[],extra:'vf',live:R=>[['Peak current',si(R.s.iL.max,'A')],['Reverse voltage when blocking',si(R.kind==='buck'?R.P.vin:R.s.vo.max,'V')]]},
+  l:{n:'Inductor L',d:'Stores energy ½Li² in its magnetic field; its current cannot change instantly.',k:['L'],extra:'rL',live:R=>[['Average current',si(R.s.iL.avg,'A')],['Peak / minimum',`${si(R.s.iL.max,'A',3)} / ${si(R.s.iL.min,'A',3)}`],['Ripple Δi<sub>L</sub>',si(R.s.iL.max-R.s.iL.min,'A')],['Energy at peak',si(.5*R.P.L*R.s.iL.max**2,'J')]]},
+  c:{n:'Output capacitor C',d:'Holds the output voltage steady and absorbs the difference between inductor (or diode) current and load current.',k:['C'],live:R=>[['Output ripple',si(R.s.vo.max-R.s.vo.min,'V')],['Peak charging current',si(R.s.iC.max,'A')],['Peak discharging current',si(-R.s.iC.min,'A')]]},
+  r:{n:'Load resistor R',d:'The load. A larger resistance draws less current and eventually pushes the converter into discontinuous conduction.',k:['R'],live:R=>[['Load current',si(R.io,'A')],['Output power',si(R.pout,'W')]]},
+};
+function wireComps(S,box){
+  S.svg.querySelectorAll('.comp').forEach(g=>{const c=g.dataset.c,info=COMPINFO[c];
+    g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',info.n.replace(/<[^>]+>/g,'')+', show and edit values');
+    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(S.kind,c,e);});
+    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')moveTip(e);});
+    g.addEventListener('pointerleave',hideTip);
+    g.addEventListener('click',e=>{hideTip();openPop(S,c,g,e);});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPop(S,c,g,null);}});
+  });
+}
+function paramRows(info){const rows=info.k.map(k=>{const c=CTRL.find(q=>q.k===k);return[c.name,`${+(LP[k]/c.sc).toPrecision(5)} ${c.unit}`];});
+  if(info.extra==='vf')rows.push(['Forward voltage',LP.loss?sv(LP.vfv,'V'):'0 V (ideal)']);if(info.extra==='rL')rows.push(['Winding resistance',LP.loss?sv(LP.rLv,'Ω'):'0 Ω (ideal)']);return rows;}
+function showTip(kind,c,e){const info=COMPINFO[c],R=LAB.res[kind],tip=$('tip');
+  tip.innerHTML=`<h5>${info.n}</h5><p>${info.d}</p><table>${paramRows(info).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}${info.live(R).map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table><div class="f">Click to edit</div>`;
+  tip.classList.add('show');moveTip(e);}
+function moveTip(e){const tip=$('tip');let x=e.clientX+16,y=e.clientY+16;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>innerWidth-6)x=e.clientX-w-16;if(y+h>innerHeight-6)y=e.clientY-h-12;tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){$('tip').classList.remove('show');}
+let POP=null;
+function openPop(S,c,g,e){
+  const info=COMPINFO[c],pop=$('labPop');POP={kind:S.kind,c};
+  document.querySelectorAll('.comp.sel').forEach(x=>x.classList.remove('sel'));g.classList.add('sel');
+  let f=info.k.map(k=>{const q=CTRL.find(z=>z.k===k);const v=+(LP[k]/q.sc).toPrecision(6);return `<div class="ctl"><label for="p-${k}">${q.name}</label><span class="ninp"><input type="number" id="p-${k}" data-k="${k}" min="${q.min}" max="${q.max}" step="${q.step}" value="${v}"><em>${q.unit}</em></span><input type="range" data-k="${k}" min="${q.min}" max="${q.smax}" step="${q.sstep||q.step}" value="${v}" aria-label="${q.name}"></div>`;}).join('');
+  if(info.extra)f+=`<p>${info.extra==='vf'?'The diode is ideal unless “Include losses” is ticked; its forward voltage is then':'The winding resistance is zero unless “Include losses” is ticked; it is then'} ${info.extra==='vf'?sv(LP.vfv,'V'):sv(LP.rLv,'Ω')}, editable in the controls.</p>`;
+  pop.innerHTML=`<h5><span>${info.n}</span><button type="button" aria-label="Close" data-close>×</button></h5><p>${info.d}</p>${f}<div id="popLive"></div>`;
+  pop.classList.add('show');
+  const host=$('schemHost').getBoundingClientRect(),r=g.getBoundingClientRect();
+  let x=(e&&e.clientX?e.clientX:r.right)-host.left+12,y=(e&&e.clientY?e.clientY:r.top)-host.top-20;
+  if(x+pop.offsetWidth>host.width)x=Math.max(4,x-pop.offsetWidth-24);y=Math.max(4,Math.min(y,host.height-pop.offsetHeight));
+  pop.style.left=x+'px';pop.style.top=y+'px';refreshPop();
+  const inp=pop.querySelector('input');if(inp)inp.focus({preventScroll:true});
+}
+function refreshPop(){if(!POP)return;const el=$('popLive');if(!el)return;const R=LAB.res[POP.kind];el.innerHTML=`<table style="width:100%;font-size:13px;border-top:1px solid var(--rule);margin-top:4px">${COMPINFO[POP.c].live(R).map(r=>`<tr><td style="color:var(--ink2);padding:2px 0">${r[0]}</td><td style="text-align:right;font-weight:620">${r[1]}</td></tr>`).join('')}</table>`;
+  $('labPop').querySelectorAll('input[data-k]').forEach(inp=>{if(document.activeElement!==inp){const q=CTRL.find(z=>z.k===inp.dataset.k);inp.value=+(LP[q.k]/q.sc).toPrecision(6);}});}
+function closePop(){POP=null;const p=$('labPop');if(p)p.classList.remove('show');document.querySelectorAll('.comp.sel').forEach(x=>x.classList.remove('sel'));}
+
+/* ---- charts ---- */
+const CH=[{k:'iL',t:'Inductor current i_L',u:'A'},{k:'vL',t:'Inductor voltage v_L',u:'V'},{k:'iC',t:'Capacitor current i_C',u:'A'},{k:'vo',t:'Output voltage v_out',u:'V'},{k:'iin',t:'Input current i_in',u:'A'},{k:'vds',t:'MOSFET switching: v_DS',u:'V'}];
+const COLS={buck:'#DD5E10',boost:'#0F6C68'};
+const LPAD=60,RPAD=10,TPAD=12,BPAD=24;
+function buildCharts(){
+  const host=$('labCharts');
+  for(const c of CH){const d=document.createElement('div');d.className='chart';
+    d.innerHTML=`<div class="chd"><h4>${c.t.replace(/_([A-Za-z]+)/,'<sub>$1</sub>')}</h4><span class="ro" id="ro-${c.k}"></span></div><div class="cv"><canvas class="b" aria-hidden="true"></canvas><canvas class="o" tabindex="0" aria-label="${c.t.replace('_','')} graph; click to read a value"></canvas></div>`;
+    host.appendChild(d);c.base=d.querySelector('.b');c.ov=d.querySelector('.o');wireChart(c);}
+}
+function seriesFor(c){return(LAB.view==='compare'?['buck','boost']:[LAB.view]).map(k=>({k,R:LAB.res[k],y:LAB.res[k][c.k],col:COLS[k]}));}
+function sizeC(c){const r=c.base.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.max(200,Math.round(r.width)),H=Math.max(120,Math.round(r.height));
+  for(const cv of[c.base,c.ov]){if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}}c.W=W;c.H=H;c.dpr=dpr;c.pw=W-LPAD-RPAD;c.ph=H-TPAD-BPAD;}
+function drawChart(c){
+  sizeC(c);const ctx=c.base.getContext('2d'),{W,H,dpr,pw,ph}=c;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const ser=seriesFor(c);const R0=ser[0].R,T3=R0.t[R0.n-1];
+  let lo=Infinity,hi=-Infinity;ser.forEach(s=>{for(const v of s.y){if(v<lo)lo=v;if(v>hi)hi=v;}});
+  if(c.k!=='vo'){lo=Math.min(lo,0);hi=Math.max(hi,0);}
+  if(hi-lo<1e-9){const m=Math.abs(hi)||1;lo-=m*.05;hi+=m*.05;}const p=(hi-lo)*.1;const y0=lo-p,y1=hi+p;
+  const X=t=>LPAD+t/T3*pw,Y=v=>TPAD+(y1-v)/(y1-y0)*ph;Object.assign(c,{X,Y,T3,y0,y1});
+  ctx.fillStyle='#FBFAF7';ctx.fillRect(LPAD,TPAD,pw,ph);
+  // interval shading from first series
+  const md=R0.md,t=R0.t;let i=0;while(i<R0.n){const m=md[i];let j=i;while(j+1<R0.n&&md[j+1]===m)j++;if(m!==1){ctx.fillStyle=m===0?'rgba(221,94,16,.09)':'rgba(125,119,109,.16)';ctx.fillRect(X(t[i]),TPAD,X(t[j])-X(t[i]),ph);}i=j+1;}
+  ctx.font='11px Public Sans, system-ui, sans-serif';ctx.fillStyle='#7D776D';ctx.strokeStyle='#ECE8E0';ctx.lineWidth=1;
+  const ys=niceStep(y1-y0,Math.max(3,ph/34)),yd=decPl(ys);ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let g=Math.ceil(y0/ys)*ys,k=0;g<=y1&&k<60;g+=ys,k++){const yy=Math.round(Y(g))+.5;ctx.strokeStyle=Math.abs(g)<ys*1e-6?'#CFC9BD':'#ECE8E0';ctx.beginPath();ctx.moveTo(LPAD,yy);ctx.lineTo(LPAD+pw,yy);ctx.stroke();ctx.fillText((Math.abs(g)<ys*1e-6?0:g).toFixed(yd),LPAD-5,yy);}
+  const Tus=R0.T*1e6,xs=niceStep(T3*1e6,Math.max(3,pw/70)),xd=decPl(xs);ctx.textAlign='center';ctx.textBaseline='top';
+  for(let g=0,k=0;g<=T3*1e6+1e-9&&k<60;g+=xs,k++){const xx=Math.round(X(g*1e-6))+.5;ctx.strokeStyle='#ECE8E0';ctx.beginPath();ctx.moveTo(xx,TPAD);ctx.lineTo(xx,TPAD+ph);ctx.stroke();ctx.fillText(g.toFixed(xd),xx,TPAD+ph+4);}
+  ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('µs',W-2,H-1);
+  ctx.save();ctx.translate(11,TPAD+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.u,0,0);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(LPAD,TPAD,pw,ph);ctx.clip();
+  for(const s of ser){ctx.strokeStyle=s.col;ctx.lineWidth=1.8;ctx.lineJoin='round';ctx.beginPath();for(let i=0;i<s.R.n;i++){const xx=X(s.R.t[i]),yy=Y(s.y[i]);i?ctx.lineTo(xx,yy):ctx.moveTo(xx,yy);}ctx.stroke();}
+  ctx.restore();ctx.strokeStyle='#CFC9BD';ctx.strokeRect(LPAD+.5,TPAD+.5,pw-1,ph-1);
+  drawOv(c);
+}
+function valAt(R,y,t){const i=lb(R.t,R.n,t);if(i<=0)return y[0];if(i>=R.n)return y[R.n-1];const a=R.t[i-1],b=R.t[i];return b>a?y[i-1]+(y[i]-y[i-1])*(t-a)/(b-a):y[i];}
+function drawOv(c){
+  if(!c.X)return;const ctx=c.ov.getContext('2d');ctx.setTransform(c.dpr,0,0,c.dpr,0,0);ctx.clearRect(0,0,c.W,c.H);
+  const{X,Y,pw,ph}=c;const ser=seriesFor(c);
+  const x=X(LAB.tc);ctx.strokeStyle='#23201B';ctx.globalAlpha=.55;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,TPAD);ctx.lineTo(x,TPAD+ph);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+  for(const s of ser){const v=valAt(s.R,s.y,LAB.tc);ctx.fillStyle=s.col;ctx.beginPath();ctx.arc(x,Y(v),3.5,0,7);ctx.fill();}
+  const pin=LAB.pins[c.k];
+  if(pin){const px=X(pin.t),py=Y(pin.y);ctx.fillStyle='#fff';ctx.strokeStyle=pin.col;ctx.lineWidth=2;ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();ctx.stroke();
+    const l1=`${si(pin.y,c.u,5)}`,l2=`t = ${si(pin.t,'s',4)}`;ctx.font='600 11.5px Public Sans, system-ui, sans-serif';const w=Math.max(ctx.measureText(l1).width,ctx.measureText(l2).width)+12,h=32;
+    let bx=px+9,by=py-h-6;if(bx+w>LPAD+pw)bx=px-9-w;if(by<TPAD)by=py+8;if(by+h>TPAD+ph)by=TPAD+ph-h;
+    ctx.fillStyle='#23201B';ctx.beginPath();ctx.roundRect?ctx.roundRect(bx,by,w,h,4):ctx.rect(bx,by,w,h);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(l1,bx+6,by+10);ctx.fillStyle='#CEC8BE';ctx.font='11px Public Sans, system-ui, sans-serif';ctx.fillText(l2,bx+6,by+23);}
+  const ro=$('ro-'+c.k);ro.innerHTML=ser.map(s=>`<span style="color:${s.col}">●</span> <b>${si(valAt(s.R,s.y,LAB.tc),c.u,4)}</b>`).join(' ');
+}
+function drawCharts(){CH.forEach(drawChart);}
+function drawOvs(){CH.forEach(drawOv);}
+function wireChart(c){
+  const ov=c.ov;
+  ov.addEventListener('click',e=>{if(!c.X)return;const r=ov.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+    const t=Math.max(0,Math.min(c.T3,(px-LPAD)/c.pw*c.T3));let best=null;
+    for(const s of seriesFor(c)){const a=Math.max(0,lb(s.R.t,s.R.n,t-4/c.pw*c.T3)-1),b=Math.min(s.R.n,lb(s.R.t,s.R.n,t+4/c.pw*c.T3)+1);
+      for(let i=a;i<b;i++){const d=(c.X(s.R.t[i])-px)**2+(c.Y(s.y[i])-py)**2;if(!best||d<best.d)best={d,t:s.R.t[i],y:s.y[i],col:s.col};}
+      const v=valAt(s.R,s.y,t),d=(c.Y(v)-py)**2;if(!best||d<best.d)best={d,t,y:v,col:s.col};}
+    LAB.pins={[c.k]:best};stopPlay();LAB.tc=best.t;renderLab();});
+  ov.addEventListener('keydown',e=>{const T=LAB.res.buck.T;if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();stopPlay();LAB.tc=Math.max(0,Math.min(3*T,LAB.tc+(e.key==='ArrowRight'?1:-1)*T/50));LAB.pins={};renderLab();}});
+}
+/* ---- state buttons and play ---- */
+function setState(st){stopPlay();const R=LAB.res.buck,T=R.T,tOn=R.P.D*T;LAB.tc=T+(st==='on'?0.6*tOn:tOn+0.6*(T-tOn));LAB.pins={};renderLab();}
+function stopPlay(){if(LAB.play){LAB.play=false;cancelAnimationFrame(LAB.raf);$('labPlay').textContent='Play slow motion';}}
+function startPlay(){LAB.play=true;$('labPlay').textContent='Pause';LAB.pins={};let last=performance.now();
+  const step=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const T=LAB.res.buck.T;LAB.tc+=dt*T/2.6;if(LAB.tc>3*T)LAB.tc-=3*T;
+    for(const S of LAB.schems)setSchem(S,snapshot(LAB.res[S.kind],LAB.tc));renderCaption();drawOvs();if(LAB.play)LAB.raf=requestAnimationFrame(step);};
+  LAB.raf=requestAnimationFrame(step);}
+function wireLab(){
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{LAB.view=b.dataset.view;document.querySelectorAll('[data-view]').forEach(x=>x.setAttribute('aria-pressed',x===b));closePop();buildSchems();LAB.pins={};renderLab();});
+  document.querySelectorAll('[data-st]').forEach(b=>b.onclick=()=>setState(b.dataset.st));
+  $('labPlay').onclick=()=>LAB.play?stopPlay():startPlay();
+  document.addEventListener('pointerdown',e=>{if(POP&&!e.target.closest('#labPop')&&!e.target.closest('.interactive .comp'))closePop();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();});
+  document.addEventListener('input',e=>{if(e.target.closest&&e.target.closest('#labPop')){const k=e.target.dataset.k;if(!k)return;const c=CTRL.find(q=>q.k===k);let v=parseFloat(e.target.value);if(!Number.isFinite(v))return;v=Math.min(c.max,Math.max(c.min,v));LAB.popEdit=true;LP[k]=v*c.sc;
+    for(const pre of['n-','r-']){const el=$(pre+k);if(el)el.value=+v.toPrecision(6);}e.target.closest('#labPop').querySelectorAll(`input[data-k="${k}"]`).forEach(x=>{if(x!==e.target)x.value=+v.toPrecision(6);});relab();}});
+}
+
+/* ================= static figures ================= */
+function buildFigures(){
+  const P={vin:24,fs:100e3,D:0.5,L:100e-6,C:100e-6,R:10,rL:0,vf:0};
+  const res={buck:simulate('buck',P),boost:simulate('boost',P)};
+  document.querySelectorAll('.sfig').forEach(h=>{const k=h.dataset.kind,S=makeSchem(k,h,false),R=res[k],T=R.T,tOn=P.D*T;
+    const st=h.dataset.state;
+    if(st==='none'){setSchem(S,snapshot(R,T+0.6*tOn));S.flows.innerHTML='';S.svg.querySelectorAll('.comp').forEach(g=>g.className.baseVal='comp');S.svg.querySelectorAll('[data-s]').forEach(e=>e.textContent='');}
+    else setSchem(S,snapshot(R,T+(st==='on'?0.75*tOn:tOn+0.3*(T-tOn))));});
+}
+
+/* ================= duty-cycle explorer ================= */
+function drawExplorer(){
+  const cv=$('exCv'),r=cv.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.round(r.width),H=Math.round(r.height);
+  cv.width=W*dpr;cv.height=H*dpr;const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const D=+$('exD').value,V=+$('exV').value,real=$('exReal').checked,k=0.02;
+  const L=50,Rr=14,T=14,B=34,pw=W-L-Rr,ph=H-T-B,ymax=V*8;
+  const Y=v=>T+(1-v/ymax)*ph;
+  const Xd=d=>L+d*pw;
+  ctx.fillStyle='#FBFAF7';ctx.fillRect(L,T,pw,ph);ctx.font='11.5px Public Sans, system-ui, sans-serif';
+  const ys=niceStep(ymax,6);ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let g=0;g<=ymax+1e-9;g+=ys){const yy=Math.round(Y(g))+.5;ctx.strokeStyle='#ECE8E0';ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(L+pw,yy);ctx.stroke();ctx.fillStyle='#7D776D';ctx.fillText(g.toFixed(decPl(ys)),L-6,yy);}
+  ctx.textAlign='center';ctx.textBaseline='top';for(let g=0;g<=1.0001;g+=0.1){const xx=Math.round(Xd(g))+.5;ctx.strokeStyle='#ECE8E0';ctx.beginPath();ctx.moveTo(xx,T);ctx.lineTo(xx,T+ph);ctx.stroke();ctx.fillStyle='#7D776D';ctx.fillText(g.toFixed(1),xx,T+ph+5);}
+  ctx.fillText('duty cycle D',L+pw/2,H-14);ctx.save();ctx.translate(12,T+ph/2);ctx.rotate(-Math.PI/2);ctx.fillText('output voltage (V)',0,0);ctx.restore();
+  ctx.strokeStyle='#CFC9BD';ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(L,Y(V));ctx.lineTo(L+pw,Y(V));ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#7D776D';ctx.textAlign='left';ctx.textBaseline='bottom';ctx.fillText('Vin = '+V+' V',L+6,Y(V)-3);
+  ctx.save();ctx.beginPath();ctx.rect(L,T,pw,ph);ctx.clip();
+  const line=(f,col,dash)=>{ctx.strokeStyle=col;ctx.lineWidth=2.4;ctx.setLineDash(dash||[]);ctx.beginPath();for(let i=0;i<=400;i++){const d=i/400*0.995,v=f(d);i?ctx.lineTo(Xd(d),Y(v)):ctx.moveTo(Xd(d),Y(v));}ctx.stroke();ctx.setLineDash([]);};
+  line(d=>d*V,'#DD5E10');line(d=>V/(1-d),'#0F6C68');
+  if(real){line(d=>V/(1-d)/(1+k/((1-d)**2)),'#0F6C68',[6,4]);line(d=>d*V/(1+k),'#DD5E10',[6,4]);}
+  ctx.restore();
+  ctx.strokeStyle='#23201B';ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(Xd(D),T);ctx.lineTo(Xd(D),T+ph);ctx.stroke();ctx.setLineDash([]);
+  const bk=D*V,bs=real?V/(1-D)/(1+k/((1-D)**2)):V/(1-D);
+  for(const[v,c]of[[bk,'#DD5E10'],[bs,'#0F6C68']]){if(v<=ymax){ctx.fillStyle='#fff';ctx.strokeStyle=c;ctx.lineWidth=2.5;ctx.beginPath();ctx.arc(Xd(D),Y(v),5.5,0,7);ctx.fill();ctx.stroke();}}
+  ctx.font='600 12px Public Sans, system-ui, sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';
+  ctx.fillStyle='#0F6C68';ctx.fillText('boost  Vin / (1 − D)',L+10,T+12);ctx.fillStyle='#DD5E10';ctx.fillText('buck  D · Vin',L+10,T+30);
+  if(real){ctx.fillStyle='#4B463F';ctx.font='11.5px Public Sans, system-ui, sans-serif';ctx.fillText('dashed: with rL / R = 2 %',L+10,T+48);}
+  $('exBk').textContent=si(bk,'V');$('exBs').textContent=bs>ymax*10?'—':si(bs,'V');
+  const ton=D,toff=1-D;
+  $('exTxt').innerHTML=`<b>Buck:</b> the switch node sits at ${V} V for ${(D*100).toFixed(1)} % of each period, so its average is ${si(bk,'V')}. `+
+    (D>0.001?`<b>Boost:</b> the inductor charges for ${(ton*100).toFixed(1)} % of the period and must discharge in ${(toff*100).toFixed(1)} %, so the discharge voltage must be ${(ton/toff).toFixed(2)} × V<sub>in</sub> = ${si(V*ton/toff,'V')}, giving V<sub>out</sub> = ${si(V/(1-D),'V')} ideally.`:'<b>Boost:</b> with the MOSFET never on, the inductor and diode just pass V<sub>in</sub> to the output.')+
+    (real?` With winding resistance the real boost output is ${si(bs,'V')}${D>0.8?'; past the peak, raising D lowers the output':''}.`:'');
+}
+function wireExplorer(){
+  const sync=(src,dst)=>{$(dst).value=$(src).value;drawExplorer();};
+  $('exD').oninput=()=>sync('exD','exDn');$('exDn').oninput=()=>{const v=Math.min(.95,Math.max(0,+$('exDn').value));$('exD').value=v;drawExplorer();};
+  $('exV').oninput=()=>sync('exV','exVn');$('exVn').oninput=()=>{const v=Math.min(100,Math.max(1,+$('exVn').value));$('exV').max=Math.max(60,v);$('exV').value=v;drawExplorer();};
+  $('exReal').onchange=drawExplorer;
+}
+
+/* ================= inductor primer ================= */
+const PM={v:0,i:0,t:0,run:false,raf:0,hist:[],L:2e-3,Imax:5};
+function pmStep(now){
+  const dt=Math.min(.05,(now-(PM.last||now))/1000);PM.last=now;
+  const dts=dt*2.5e-3; // 2.5 ms of circuit time per second
+  PM.i+=PM.v/PM.L*dts;let clipped=false;if(PM.i>PM.Imax){PM.i=PM.Imax;clipped=true;}if(PM.i<-PM.Imax){PM.i=-PM.Imax;clipped=true;}
+  PM.t+=dts;PM.hist.push([PM.t,PM.v,PM.i]);while(PM.hist.length&&PM.hist[0][0]<PM.t-10e-3)PM.hist.shift();
+  PM.clipped=clipped;drawPrimer();if(PM.run)PM.raf=requestAnimationFrame(pmStep);
+}
+function drawPrimer(){
+  const cv=$('pmCv'),r=cv.parentElement.getBoundingClientRect(),dpr=devicePixelRatio||1,W=Math.round(r.width),H=Math.round(r.height);
+  if(cv.width!==W*dpr||cv.height!==H*dpr){cv.width=W*dpr;cv.height=H*dpr;}const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  const L=46,Rr=12,T=12,B=26,pw=W-L-Rr,vh=56,gap=16,ih=H-T-B-vh-gap;
+  const t1=Math.max(10e-3,PM.t),t0=t1-10e-3,X=t=>L+(t-t0)/10e-3*pw,Yv=v=>T+vh/2-v/6*vh/2,Yi=i=>T+vh+gap+ih/2-i/6*ih/2;
+  ctx.font='11px Public Sans, system-ui, sans-serif';ctx.fillStyle='#FBFAF7';ctx.fillRect(L,T,pw,vh);ctx.fillRect(L,T+vh+gap,pw,ih);
+  ctx.fillStyle='#7D776D';ctx.textAlign='right';ctx.textBaseline='middle';
+  for(const v of[-5,0,5]){ctx.strokeStyle=v?'#ECE8E0':'#CFC9BD';ctx.beginPath();ctx.moveTo(L,Yv(v));ctx.lineTo(L+pw,Yv(v));ctx.stroke();ctx.fillText(v+' V',L-4,Yv(v));}
+  for(const i of[-5,-2.5,0,2.5,5]){ctx.strokeStyle=i?'#ECE8E0':'#CFC9BD';ctx.beginPath();ctx.moveTo(L,Yi(i));ctx.lineTo(L+pw,Yi(i));ctx.stroke();ctx.fillText(i+' A',L-4,Yi(i));}
+  ctx.textAlign='left';ctx.textBaseline='top';ctx.fillText('v_L'.replace('_',''),L+4,T+2);ctx.fillText('i_L'.replace('_',''),L+4,T+vh+gap+2);
+  ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText('time (last 10 ms)',L+pw,H-2);
+  const h=PM.hist;if(h.length>1){
+    ctx.save();ctx.beginPath();ctx.rect(L,T,pw,H);ctx.clip();
+    ctx.strokeStyle='#4B463F';ctx.lineWidth=2;ctx.beginPath();h.forEach((p,k)=>{k?ctx.lineTo(X(p[0]),Yv(p[1])):ctx.moveTo(X(p[0]),Yv(p[1]));});ctx.stroke();
+    ctx.strokeStyle='#DD5E10';ctx.lineWidth=2.4;ctx.beginPath();h.forEach((p,k)=>{k?ctx.lineTo(X(p[0]),Yi(p[2])):ctx.moveTo(X(p[0]),Yi(p[2]));});ctx.stroke();ctx.restore();}
+  const E=.5*PM.L*PM.i*PM.i,Emax=.5*PM.L*PM.Imax**2;
+  $('pmI').textContent=si(PM.i,'A',3);$('pmS').textContent=(PM.v/PM.L*1e-3).toFixed(1)+' A/ms';$('pmE').textContent=si(E,'J',3);$('pmM').style.width=(E/Emax*100).toFixed(1)+'%';
+  $('pmField').setAttribute('opacity',(0.12+0.88*Math.abs(PM.i)/PM.Imax).toFixed(2));
+  $('pmPolL').textContent=PM.v>0?'+':PM.v<0?'−':'';$('pmPolR').textContent=PM.v>0?'−':PM.v<0?'+':'';
+  $('pmArrow').setAttribute('d',PM.i>=0?'M95,95 H145':'M145,95 H95');$('pmArrow').style.opacity=Math.abs(PM.i)>0.02?1:.15;
+  const p=PM.v*PM.i;let txt;
+  if(!PM.run&&!h.length)txt='Choose a voltage to start time running.';
+  else if(PM.clipped)txt=`The current has reached the ${PM.Imax} A limit of this demonstration. In an ideal inductor it would keep ${PM.v>0?'rising':'falling'} for as long as the voltage stays applied; in a real one, the core would eventually saturate.`;
+  else if(PM.v===0)txt='Zero voltage: the slope is zero, so the current holds exactly where it is and the stored energy is unchanged. The inductor “remembers” its current.';
+  else txt=`${PM.v>0?'Positive':'Negative'} voltage: the current ${PM.v>0?'rises':'falls'} at a constant ${Math.abs(PM.v/PM.L*1e-3).toFixed(1)} A/ms. Voltage and current have ${p>0?'the same sign, so energy is flowing into the field':p<0?'opposite signs, so the field is giving energy back':'no product yet'}.`;
+  $('pmTxt').textContent=txt;
+}
+function wirePrimer(){
+  document.querySelectorAll('#primer [data-v]').forEach(b=>b.onclick=()=>{PM.v=+b.dataset.v;document.querySelectorAll('#primer [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));if(!PM.run){PM.run=true;PM.last=0;$('pmPause').textContent='Pause';PM.raf=requestAnimationFrame(pmStep);}});
+  $('pmPause').onclick=()=>{if(PM.run){PM.run=false;cancelAnimationFrame(PM.raf);$('pmPause').textContent='Resume';}else{PM.run=true;PM.last=0;$('pmPause').textContent='Pause';PM.raf=requestAnimationFrame(pmStep);}drawPrimer();};
+  $('pmReset').onclick=()=>{PM.run=false;cancelAnimationFrame(PM.raf);Object.assign(PM,{v:0,i:0,t:0,hist:[],clipped:false});$('pmPause').textContent='Pause';document.querySelectorAll('#primer [data-v]').forEach(x=>x.setAttribute('aria-pressed','false'));drawPrimer();};
+}
+
+/* ================= TOC scrollspy ================= */
+function wireToc(){
+  const links=[...document.querySelectorAll('#tocList a')],map=new Map(links.map(a=>[a.getAttribute('href').slice(1),a]));
+  const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){links.forEach(a=>a.classList.remove('cur'));const a=map.get(e.target.id);if(a)a.classList.add('cur');}});},{rootMargin:'-20% 0px -70% 0px'});
+  map.forEach((a,id)=>{const el=document.getElementById(id);if(el)io.observe(el);});
+}
+
+/* ================= init ================= */
+function init(){
+  typeset(document.body);
+  buildFigures();
+  buildCtrls();buildCharts();computeLab();buildSchems();wireLab();
+  const T=LAB.res.buck.T;LAB.tc=T+0.6*LP.D*T;renderLab();
+  wireExplorer();drawExplorer();wirePrimer();drawPrimer();wireToc();
+  new ResizeObserver(()=>{drawCharts();drawExplorer();drawPrimer();}).observe(document.querySelector('article'));
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{drawCharts();drawExplorer();drawPrimer();});
+}
+init();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,1243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flyback Converter Analyzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#F6F5F1;--panel:#FFFFFF;--sunk:#FAF9F6;--ink:#1F1C18;--ink2:#4A453E;--muted:#7B746A;--rule:#E5E1D9;--rule2:#D2CCC1;--grid:#EEEBE4;
+  --or:#EC5A0E;--or-d:#B4430A;--or-s:#FDEBDD;--or-m:#F5B087;--teal:#0D7470;--warn:#A3260B;--wire:#5B554D;
+  --c-vo:#EC5A0E;--c-im:#B4430A;--c-ip:#4A453E;--c-vds:#2A2723;--c-ids:#E08A12;--c-id:#0D7470;--c-ic:#3D8E8A;--c-vg:#8C857A;--c-ana:#4A453E;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--paper)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.5 "Archivo",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--or);outline-offset:2px}
+sub,sup{font-size:.72em;line-height:0}
+.shell{max-width:1560px;margin:0 auto;padding:20px 22px 40px}
+
+/* header */
+.top{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end;justify-content:space-between;padding:4px 0 16px;border-bottom:2px solid var(--ink);margin-bottom:18px}
+.top h1{font-size:clamp(28px,3.4vw,44px);line-height:1;margin:0;font-weight:780;font-stretch:122%;letter-spacing:-.015em}
+.top p{margin:10px 0 0;color:var(--ink2);max-width:64ch}
+.live{display:flex;flex-wrap:wrap;margin:0;border:1px solid var(--rule2);border-radius:8px;background:var(--panel);overflow:hidden}
+.live div{padding:8px 16px;border-left:1px solid var(--rule)}
+.live div:first-child{border-left:0}
+.live dt{font-size:11.5px;color:var(--muted)}
+.live dd{margin:0;font-size:19px;font-weight:660;font-stretch:108%;white-space:nowrap}
+.live dd.bad{color:var(--warn)}
+
+/* layout */
+.app{display:grid;grid-template-columns:340px minmax(0,1fr);gap:18px;align-items:start}
+.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:16px;scrollbar-width:thin}
+.main{display:grid;gap:18px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:18px 20px;min-width:0}
+.phd{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;margin-bottom:12px}
+.phd h2{margin:0;font-size:19px;font-weight:720;font-stretch:112%}
+.phd .note{margin:0;color:var(--muted);font-size:13px}
+
+/* controls */
+.run{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{border:1px solid var(--rule2);background:var(--panel);border-radius:8px;padding:9px 10px;font-weight:620;font-size:13.5px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.btn:hover:not(:disabled){border-color:var(--ink2)}
+.btn.primary{background:var(--or);border-color:var(--or);color:#fff}
+.btn.primary:hover:not(:disabled){background:var(--or-d);border-color:var(--or-d)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:#fff;grid-column:1/-1;padding:11px}
+.btn.ink:hover:not(:disabled){background:#3a352f}
+.btn:disabled{opacity:.42;cursor:default}
+.prog{height:4px;background:var(--rule);border-radius:2px;margin-top:12px;overflow:hidden}
+.prog span{display:block;height:100%;width:0;background:var(--or)}
+.status{font-size:12.5px;color:var(--ink2);margin:8px 0 0;min-height:2.8em}
+.status.warn{color:var(--warn)}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--sunk);border:1px solid var(--rule);border-radius:8px;padding:3px;margin:12px 0 2px}
+.seg button{border:0;background:none;padding:7px 6px;border-radius:6px;font-weight:620;font-size:13px;color:var(--ink2);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--rule2)}
+.modeinfo{font-size:12px;color:var(--muted);margin:6px 0 0}
+.grp{border:0;border-top:1px solid var(--rule);margin:14px 0 0;padding:12px 0 0;min-width:0}
+.grp legend{font-weight:720;font-size:13.5px;padding:0 8px 0 0;font-stretch:108%}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.fld{display:flex;flex-direction:column;gap:4px;min-width:0}
+.fld.wide{grid-column:1/-1}
+.fl{font-size:12px;color:var(--ink2);line-height:1.25}
+.fl var{font-style:italic;color:var(--muted);margin-left:2px}
+.inp{display:flex;align-items:center;border:1px solid var(--rule2);border-radius:6px;background:var(--sunk);transition:border-color .15s,background .15s}
+.inp:focus-within{border-color:var(--or);background:var(--panel)}
+.inp input,.inp select{border:0;background:none;padding:7px 8px;width:100%;min-width:0;font-weight:620;outline:none}
+.inp em{font-style:normal;color:var(--muted);font-size:12px;padding-right:8px;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--or);margin:2px 0 0}
+
+/* schematic */
+.schem-wrap{position:relative}
+#schem{width:100%;height:auto;display:block;user-select:none;-webkit-user-select:none}
+#schem .rg-p{fill:#FFF6EF}
+#schem .rg-s{fill:#F1F7F6}
+#schem .rlab{font-size:12.5px;font-weight:700;fill:var(--ink2)}
+#schem .w{fill:none;stroke:var(--wire);stroke-width:2;stroke-linejoin:round;stroke-linecap:round;transition:stroke .2s,stroke-width .2s}
+#schem .sym{fill:none;stroke:var(--ink);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;transition:stroke .15s}
+#schem .solid{fill:var(--ink);stroke:none}
+#schem .hol{fill:var(--panel);stroke:var(--ink);stroke-width:1.6}
+#schem .core{stroke:var(--ink);stroke-width:3}
+#schem .pol{fill:var(--ink)}
+#schem .box{fill:none;stroke:var(--rule2);stroke-width:1.2;stroke-dasharray:4 4}
+#schem .barrier{stroke:var(--teal);stroke-width:1.3;stroke-dasharray:6 5;fill:none}
+#schem .gnd{fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linecap:round}
+#schem text{font-family:inherit}
+#schem .lbl{font-size:13px;font-weight:720;fill:var(--ink)}
+#schem .val{font-size:12px;font-weight:620;fill:var(--or-d)}
+#schem .sm{font-size:11px;fill:var(--muted)}
+#schem .tl{font-size:11px;font-weight:620;fill:var(--teal)}
+.comp{cursor:pointer;outline:none}
+.comp .hit{fill:transparent;stroke:transparent;stroke-width:1.2;transition:fill .12s}
+.comp:hover .hit,.comp:focus-visible .hit,.comp.sel .hit{fill:rgba(236,90,14,.07);stroke:var(--or);stroke-dasharray:3 3}
+.comp:hover .sym,.comp.sel .sym,.comp:focus-visible .sym{stroke:var(--or-d)}
+#schem[data-phase=on] :is(.p-in1,.p-rail,.p-lk,.p-pri,.p-dn,.p-sw),
+#schem[data-phase=com] :is(.p-in1,.p-rail,.p-lk,.p-pri,.p-dn,.p-sw,.p-sec),
+#schem[data-phase=clamp] :is(.p-rail,.p-lk,.p-pri,.p-dn,.p-cl,.p-sec),
+#schem[data-phase=xfer] .p-sec{stroke:var(--or);stroke-width:3.4}
+#schem[data-phase=dcm] :is(.p-lk,.p-pri,.p-dn){stroke:var(--or-m);stroke-width:3}
+#schem[data-phase=on] .qch,#schem[data-phase=com] .qch{stroke:var(--or)}
+.phase{margin:10px 0 0;padding:9px 12px;border-left:3px solid var(--or);background:var(--sunk);font-size:13px;color:var(--ink2);border-radius:0 6px 6px 0}
+.phase b{color:var(--ink)}
+
+/* tooltip and editor */
+.tip{position:absolute;left:0;top:0;pointer-events:none;z-index:5;background:var(--ink);color:#EFEBE4;border-radius:8px;padding:10px 12px;font-size:12.5px;width:max-content;max-width:290px;opacity:0;transform:translateY(3px);transition:opacity .12s,transform .12s}
+.tip.show{opacity:1;transform:none}
+.tip h4{margin:0 0 3px;font-size:13.5px;color:#fff;font-stretch:108%}
+.tip p{margin:0 0 7px;color:#CFC9BF;line-height:1.4}
+.tip table,.pop table{border-collapse:collapse;width:100%}
+.tip td{padding:2px 0;vertical-align:top}
+.tip td+td{text-align:right;padding-left:14px;color:#fff;font-weight:620;white-space:nowrap}
+.tip tr.sep td{border-top:1px solid #4A453E;padding-top:5px}
+.tip .f{margin-top:7px;color:var(--or-m);font-size:11.5px}
+.pop{position:absolute;z-index:6;width:310px;max-width:calc(100% - 16px);background:var(--panel);border:1px solid var(--ink);border-radius:10px;box-shadow:0 14px 34px rgba(31,28,24,.18);padding:14px;display:none}
+.pop.show{display:block}
+.pop-h{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pop h4{margin:0;font-size:15px;font-weight:720;font-stretch:110%}
+.pop .x{border:0;background:none;font-size:20px;line-height:1;padding:0 2px;cursor:pointer;color:var(--muted)}
+.pop p{margin:4px 0 10px;color:var(--ink2);font-size:12.5px;line-height:1.45}
+.pop .fields{margin-bottom:10px}
+.pop-live{border-top:1px solid var(--rule);padding-top:8px;font-size:12.5px}
+.pop-live td{padding:2px 0;color:var(--ink2)}
+.pop-live td+td{text-align:right;color:var(--ink);font-weight:620;white-space:nowrap;padding-left:12px}
+.pop .muted{color:var(--muted)}
+
+/* metrics */
+.mgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.m{padding:12px 14px;background:var(--panel);min-width:0}
+.m span{display:block;font-size:12px;color:var(--ink2)}
+.m b{display:block;font-size:23px;font-weight:680;font-stretch:110%;margin:2px 0 1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m small{color:var(--muted);font-size:11.5px}
+.m.key b{color:var(--or-d)}
+.ops{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;font-size:13px;color:var(--ink2)}
+.ops b{color:var(--ink);font-weight:660}
+.ops .bad{color:var(--warn)}
+.flash{animation:fl 1.2s ease-out}
+@keyframes fl{0%{box-shadow:0 0 0 3px var(--or-m)}100%{box-shadow:0 0 0 3px transparent}}
+
+/* scope */
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}
+.chip{border:1px solid var(--rule2);background:var(--panel);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:620;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--or-s);border-color:var(--or);color:var(--or-d)}
+.curbar{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font-size:13px;background:var(--or-s);border:1px solid var(--or-m);border-radius:8px;padding:7px 12px;margin:0 0 10px}
+.curbar b{font-weight:680}
+.curbar[hidden]{display:none}
+.curbar button{margin-left:auto;border:1px solid var(--or);background:var(--panel);color:var(--or-d);border-radius:6px;padding:3px 10px;font-size:12px;font-weight:620;cursor:pointer}
+.hintline{font-size:12.5px;color:var(--muted);margin:0 0 10px}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chart{border:1px solid var(--rule);border-radius:8px;padding:10px 10px 6px;min-width:0}
+.chart.wide{grid-column:1/-1}
+.chd{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 6px;min-height:24px}
+.chd h3{margin:0;font-size:13.5px;font-weight:680}
+.chd .unit{font-size:12px;color:var(--muted)}
+.leg{display:flex;gap:10px;font-size:11.5px;color:var(--ink2)}
+.leg i{display:inline-block;width:16px;height:0;border-top:2px solid;vertical-align:middle;margin-right:4px}
+.leg i.d{border-top-style:dashed}
+.ro{margin-left:auto;display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12px;color:var(--ink2);background:var(--sunk);border-radius:5px;padding:2px 8px}
+.ro:empty{display:none}
+.ro b{color:var(--ink);font-weight:660}
+.sw{width:14px;height:3px;border-radius:2px;flex:none}
+.cv{position:relative;height:210px}
+.chart.wide .cv{height:290px}
+.cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cv canvas.o{cursor:crosshair;touch-action:pan-y}
+
+.spec{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:10px;align-items:end}
+.spec .btn{height:36px}
+.dres{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px;margin-top:16px}
+.dres:empty{display:none}
+.dnotes{grid-column:1/-1;font-size:13px;color:var(--ink2);line-height:1.55}
+.dnotes p{margin:0 0 6px}
+.dnotes .w{color:var(--warn)}
+.cmp td.pass{color:var(--teal)}
+.cmp td.fail{color:var(--warn)}
+@media (max-width:820px){.dres{grid-template-columns:1fr}}
+/* analysis */
+.an{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.eq{display:flex;justify-content:space-between;gap:12px;align-items:baseline;font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:15.5px;padding:7px 12px;border-left:2px solid var(--or);background:var(--sunk);margin-bottom:6px;border-radius:0 6px 6px 0;overflow-x:auto}
+.eq i{font-family:"Archivo",sans-serif;font-style:normal;font-size:12px;color:var(--muted)}
+.kv{display:grid;grid-template-columns:1fr auto;gap:0;margin:12px 0 0;font-size:13px}
+.kv dt,.kv dd{padding:6px 0;border-bottom:1px solid var(--rule);margin:0}
+.kv dt{color:var(--ink2)}
+.kv dd{text-align:right;font-weight:640}
+.h3{font-size:14.5px;margin:0 0 8px;font-weight:700;font-stretch:108%}
+.cmp{width:100%;border-collapse:collapse;font-size:13px}
+.cmp th,.cmp td{padding:6px 8px;border-bottom:1px solid var(--rule);text-align:right}
+.cmp th:first-child,.cmp td:first-child{text-align:left;padding-left:0;color:var(--ink2);font-weight:500}
+.cmp thead th{font-size:12px;color:var(--muted);font-weight:600}
+.cmp td{font-weight:640}
+.interp{margin-top:14px;font-size:13.5px;color:var(--ink2);line-height:1.55}
+.interp p{margin:0 0 8px}
+.foot{color:var(--muted);font-size:12px;margin:22px 0 0;max-width:110ch;line-height:1.55}
+
+@media (max-width:1150px){.app{grid-template-columns:1fr}.side{position:static;max-height:none}}
+@media (max-width:820px){.charts,.an{grid-template-columns:1fr}.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}.shell{padding:14px 12px 30px}.panel{padding:14px}.cv{height:190px}.chart.wide .cv{height:230px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header class="top">
+  <div>
+    <h1>Flyback converter analyzer</h1>
+    <p>A switch-level simulation of an isolated flyback stage. Hover any part of the schematic to read its values, click it to change them, and watch every waveform recompute.</p>
+  </div>
+  <dl class="live" aria-live="polite">
+    <div><dt>Output voltage</dt><dd id="hd-vo">—</dd></div>
+    <div><dt>Conduction mode</dt><dd id="hd-mode">—</dd></div>
+    <div><dt>Efficiency</dt><dd id="hd-eff">—</dd></div>
+    <div><dt>Peak drain voltage</dt><dd id="hd-vds">—</dd></div>
+  </dl>
+</header>
+
+<div class="app">
+<aside class="side" aria-label="Simulation controls">
+  <div class="run">
+    <button id="btnStart" class="btn primary">Start</button>
+    <button id="btnStop" class="btn" disabled>Stop</button>
+    <button id="btnReset" class="btn">Reset</button>
+    <button id="btnTransient" class="btn ink">Run transient analysis</button>
+  </div>
+  <div class="prog" aria-hidden="true"><span id="prog"></span></div>
+  <p id="status" class="status" role="status">Preparing the first run…</p>
+  <div class="seg" role="tablist" aria-label="Model">
+    <button role="tab" data-model="sw" aria-selected="true">Switching model</button>
+    <button role="tab" data-model="avg" aria-selected="false">Averaged model</button>
+  </div>
+  <p class="modeinfo" id="modeInfo">Every switching interval is resolved: on time, leakage reset into the clamp, energy transfer and the discontinuous ring.</p>
+  <div id="paramGroups"></div>
+</aside>
+
+<main class="main">
+<section class="panel" id="designPanel">
+  <div class="phd"><h2>Design from specifications</h2><p class="note">Enter what the converter must do. Every component is calculated, applied to the simulation and verified. Tweak any value afterwards.</p></div>
+  <div class="spec">
+    <label class="fld"><span class="fl">Input voltage</span><span class="inp"><input type="number" id="sp-vin" value="48" min="1" step="1"><em>V</em></span></label>
+    <label class="fld"><span class="fl">Target output voltage</span><span class="inp"><input type="number" id="sp-vo" value="12" min="0.1" step="0.5"><em>V</em></span></label>
+    <label class="fld"><span class="fl">Load resistance</span><span class="inp"><input type="number" id="sp-r" value="6" min="0.05" step="0.5"><em>Ω</em></span></label>
+    <label class="fld"><span class="fl">Settling time</span><span class="inp"><input type="number" id="sp-ts" value="2" min="0.01" step="0.1"><em>ms</em></span></label>
+    <label class="fld"><span class="fl">Maximum overshoot</span><span class="inp"><input type="number" id="sp-os" value="10" min="0" max="80" step="1"><em>%</em></span></label>
+    <label class="fld"><span class="fl">Switching frequency</span><span class="inp"><input type="number" id="sp-fs" value="100" min="1" step="5"><em>kHz</em></span></label>
+    <label class="fld"><span class="fl">Starting duty cycle</span><span class="inp"><input type="number" id="sp-d" value="0.45" min="0.05" max="0.85" step="0.01"></span></label>
+    <button class="btn primary" id="btnDesign">Calculate design</button>
+  </div>
+  <div class="dres" id="designOut"></div>
+</section>
+
+<section class="panel">
+  <div class="phd"><h2>Schematic</h2><p class="note">Hover a part to read it. Click it to edit. Click any waveform to see which parts conduct at that instant.</p></div>
+  <div class="schem-wrap" id="schemWrap">
+<svg id="schem" viewBox="0 0 1000 440" role="group" aria-label="Flyback converter schematic">
+  <defs><marker id="arr" viewBox="0 0 8 8" refX="7.5" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#1F1C18"/></marker></defs>
+  <rect class="rg-p" x="16" y="18" width="457" height="410" rx="10"/>
+  <rect class="rg-s" x="473" y="18" width="511" height="410" rx="10"/>
+  <text class="rlab" x="32" y="40">Primary side</text>
+  <text class="rlab" x="968" y="40" text-anchor="end">Secondary side, galvanically isolated</text>
+  <path class="barrier" d="M473,26 V114 M473,218 V420"/>
+  <text class="tl" x="481" y="414">Isolation barrier</text>
+
+  <!-- wires: primary -->
+  <path class="w p-in1" d="M80,70 H200"/>
+  <path class="w p-rail" d="M200,70 H304"/>
+  <path class="w p-lk" d="M368,70 H440 V124"/>
+  <path class="w p-pri" d="M440,112 H384 V124 M384,204 V232 H440 M440,204 V232"/>
+  <path class="w p-dn" d="M440,232 V280"/>
+  <path class="w p-cl" d="M200,70 V112 M200,122 V170 H260 M260,70 V92 M260,148 V170 M230,170 V188 M230,212 V280 H440"/>
+  <path class="w p-sw" d="M440,280 V312 H424 M424,348 H440 V400 H80 V226 M440,330 V348"/>
+  <path class="w p-in1" d="M80,70 V196"/>
+  <path class="w p-gate" d="M380,330 H414 M340,352 V400"/>
+  <!-- wires: secondary -->
+  <path class="w p-sec" d="M500,124 V70 H560 M582,70 H896 M500,204 V360 H896"/>
+  <path class="w p-out" d="M660,70 V168 M660,178 V198 M660,236 V360 M780,70 V150 M780,230 V360"/>
+  <circle class="solid" cx="200" cy="70" r="3.4"/><circle class="solid" cx="260" cy="70" r="3.4"/><circle class="solid" cx="230" cy="170" r="3.4"/>
+  <circle class="solid" cx="440" cy="112" r="3.4"/><circle class="solid" cx="440" cy="232" r="3.4"/><circle class="solid" cx="440" cy="280" r="3.4"/>
+  <circle class="solid" cx="660" cy="70" r="3.4"/><circle class="solid" cx="780" cy="70" r="3.4"/><circle class="solid" cx="660" cy="360" r="3.4"/><circle class="solid" cx="780" cy="360" r="3.4"/>
+  
+  <!-- grounds -->
+  <path class="gnd" d="M160,400 V410 M146,410 H174 M151,416 H169 M156,422 H164"/>
+  <text class="sm" x="182" y="420">Primary ground (PGND)</text>
+  <path class="gnd" d="M600,360 V372 M588,372 H612 L600,386 Z"/>
+  <text class="sm" x="620" y="384">Secondary ground (SGND), isolated</text>
+
+  <!-- Vin -->
+  <g class="comp" data-c="vin">
+    <rect class="hit" x="48" y="182" width="96" height="58" rx="6"/>
+    <path class="sym" d="M62,196 H98 M70,206 H90 M62,216 H98 M70,226 H90"/>
+    <text class="lbl" x="104" y="196">+</text>
+    <text class="lbl" x="108" y="214">V<tspan baseline-shift="sub" font-size="9">in</tspan></text>
+    <text class="val" x="108" y="230" id="dg-vin">48 V</text>
+  </g>
+
+  <!-- clamp capacitor -->
+  <g class="comp" data-c="ccl">
+    <rect class="hit" x="176" y="98" width="48" height="36" rx="5"/>
+    <path class="sym" d="M186,112 H214 M186,122 H214"/>
+    <text class="lbl" x="176" y="112" text-anchor="end">C<tspan baseline-shift="sub" font-size="9">cl</tspan></text>
+    <text class="val" x="176" y="128" text-anchor="end" id="dg-ccl">10 nF</text>
+  </g>
+  <!-- clamp resistor -->
+  <g class="comp" data-c="rcl">
+    <rect class="hit" x="243" y="86" width="34" height="68" rx="5"/>
+    <path class="sym" d="M260,92 L270,97 L250,106 L270,115 L250,124 L270,133 L250,142 L260,148"/>
+    <text class="lbl" x="282" y="112">R<tspan baseline-shift="sub" font-size="9">cl</tspan></text>
+    <text class="val" x="282" y="128" id="dg-rcl">10 kΩ</text>
+  </g>
+  <!-- clamp diode -->
+  <g class="comp" data-c="dcl">
+    <rect class="hit" x="208" y="182" width="44" height="36" rx="5"/>
+    <path class="sym" d="M218,188 H242"/>
+    <path class="sym" d="M230,188 L218,212 H242 Z"/>
+    <text class="lbl" x="250" y="204">D<tspan baseline-shift="sub" font-size="9">cl</tspan></text>
+    <text class="val" x="250" y="246" id="dg-vcl">V<tspan baseline-shift="sub" font-size="8">cl</tspan> —</text>
+  </g>
+  <text class="sm" x="150" y="160" text-anchor="middle">RCD clamp</text>
+
+  <!-- leakage inductance -->
+  <g class="comp" data-c="lk">
+    <rect class="hit" x="298" y="42" width="76" height="40" rx="5"/>
+    <path class="w p-lk" d="M304,70 A8,8 0 0,1 320,70 A8,8 0 0,1 336,70 A8,8 0 0,1 352,70 A8,8 0 0,1 368,70"/>
+    <text class="lbl" x="336" y="54" text-anchor="middle">L<tspan baseline-shift="sub" font-size="9">k</tspan> <tspan class="val" id="dg-lk">2 µH</tspan></text>
+  </g>
+
+  <!-- transformer model box -->
+  <rect class="box" x="356" y="96" width="210" height="152" rx="6"/>
+  <text class="sm" x="362" y="110">T1</text>
+
+  <!-- magnetizing inductance -->
+  <g class="comp" data-c="lm">
+    <rect class="hit" x="358" y="118" width="40" height="94" rx="5"/>
+    <path class="w p-pri" d="M384,124 A10,10 0 0,0 384,144 A10,10 0 0,0 384,164 A10,10 0 0,0 384,184 A10,10 0 0,0 384,204"/>
+    <text class="lbl" x="366" y="160" text-anchor="end">L<tspan baseline-shift="sub" font-size="9">m</tspan></text>
+    <text class="val" x="366" y="176" text-anchor="end" id="dg-lm">200 µH</text>
+  </g>
+
+  <!-- ideal transformer: windings, core, dots -->
+  <g class="comp" data-c="xf">
+    <rect class="hit" x="430" y="102" width="132" height="140" rx="5"/>
+    <path class="w p-pri" d="M440,124 A10,10 0 0,1 440,144 A10,10 0 0,1 440,164 A10,10 0 0,1 440,184 A10,10 0 0,1 440,204"/>
+    <path class="core" d="M467,120 V210 M479,120 V210"/>
+    <path class="w p-sec" d="M500,124 A10,10 0 0,0 500,144 A10,10 0 0,0 500,164 A10,10 0 0,0 500,184 A10,10 0 0,0 500,204"/>
+    <circle class="pol" cx="456" cy="122" r="3.6"/>
+    <circle class="pol" cx="489" cy="212" r="3.6"/>
+    <text class="sm" x="514" y="160">N<tspan baseline-shift="sub" font-size="8">p</tspan> : N<tspan baseline-shift="sub" font-size="8">s</tspan></text>
+    <text class="val" x="514" y="178" id="dg-n">2.5 : 1</text>
+  </g>
+
+  <!-- gate driver -->
+  <g class="comp" data-c="gate">
+    <rect class="hit" x="292" y="290" width="96" height="86" rx="6"/>
+    <rect class="sym" x="300" y="312" width="80" height="40" rx="6"/>
+    <path class="sym" d="M310,343 H318 V321 H330 V343 H342 V321 H354 V343 H370" stroke-width="1.6"/>
+    <text class="lbl" x="340" y="304" text-anchor="middle">Gate driver</text>
+    <text class="val" x="340" y="369" text-anchor="middle" id="dg-gate">100 kHz, D 0.40</text>
+  </g>
+
+  <!-- MOSFET -->
+  <g class="comp" data-c="q">
+    <rect class="hit" x="402" y="298" width="68" height="62" rx="5"/>
+    <path class="sym qch" d="M424,306 V318 M424,324 V336 M424,342 V354" stroke-width="3"/>
+    <path class="sym" d="M416,306 V354"/>
+    <path class="sym" d="M440,330 H427" marker-end="url(#arr)" stroke-width="1.6"/>
+    <path class="sym" d="M440,312 H458 V320 M452,320 H464 M458,334 V348 H440" stroke-width="1.5"/>
+    <path class="sym" d="M458,320 L452,332 H464 Z" stroke-width="1.5"/>
+    <text class="lbl" x="434" y="388" text-anchor="end">Q<tspan baseline-shift="sub" font-size="9">1</tspan> <tspan class="val" id="dg-q">80 mΩ</tspan></text>
+  </g>
+  <text class="val" x="300" y="268" id="dg-vdspk" text-anchor="start"></text>
+
+  <!-- output diode -->
+  <g class="comp" data-c="dout">
+    <rect class="hit" x="550" y="40" width="44" height="66" rx="5"/>
+    <path class="sym" d="M560,58 L582,70 L560,82 Z M582,58 V82"/>
+    <text class="lbl" x="571" y="52" text-anchor="middle">D<tspan baseline-shift="sub" font-size="9">o</tspan></text>
+    <text class="val" x="571" y="100" text-anchor="middle" id="dg-vf">V<tspan baseline-shift="sub" font-size="8">F</tspan> 0.5 V</text>
+  </g>
+
+  <!-- output capacitor + ESR -->
+  <g class="comp" data-c="co">
+    <rect class="hit" x="636" y="156" width="104" height="88" rx="5"/>
+    <path class="sym" d="M644,168 H676 M644,178 H676"/>
+    <path class="sym" d="M660,198 L668,203 L652,209 L668,215 L652,221 L668,227 L652,233 L660,236" stroke-width="1.6"/>
+    <text class="lbl" x="684" y="172">C<tspan baseline-shift="sub" font-size="9">o</tspan></text>
+    <text class="val" x="684" y="188" id="dg-co">220 µF</text>
+    <text class="sm" x="684" y="214">ESR</text>
+    <text class="val" x="684" y="230" id="dg-esr">20 mΩ</text>
+  </g>
+
+  <!-- load -->
+  <g class="comp" data-c="rl">
+    <rect class="hit" x="762" y="144" width="70" height="92" rx="5"/>
+    <path class="sym" d="M780,150 L790,156 L770,166 L790,176 L770,186 L790,196 L770,206 L790,216 L780,222 V230"/>
+    <text class="lbl" x="800" y="186">R<tspan baseline-shift="sub" font-size="9">L</tspan></text>
+    <text class="val" x="800" y="202" id="dg-rl">6 Ω</text>
+  </g>
+
+  <!-- output port -->
+  <g class="comp" data-c="out">
+    <rect class="hit" x="886" y="52" width="92" height="322" rx="6"/>
+    <circle class="hol" cx="900" cy="70" r="4.5"/><circle class="hol" cx="900" cy="360" r="4.5"/>
+    <text class="lbl" x="912" y="66">+</text><text class="lbl" x="912" y="366">−</text>
+    <text class="lbl" x="910" y="196">V<tspan baseline-shift="sub" font-size="9">o</tspan></text>
+    <text class="val" x="910" y="214" id="dg-vo" font-size="14">—</text>
+    <text class="sm" x="910" y="234" id="dg-io">—</text>
+  </g>
+</svg>
+    <div id="tip" class="tip" role="tooltip"></div>
+    <div id="pop" class="pop" role="dialog" aria-modal="false"></div>
+  </div>
+  <p id="phaseLine" class="phase">Click a point on any waveform below to highlight the conduction path at that instant.</p>
+</section>
+
+<section class="panel" id="metricsPanel">
+  <div class="phd"><h2>Transient response</h2><p class="note" id="mNote">Start-up from zero stored energy, open loop at fixed duty cycle</p></div>
+  <div class="mgrid">
+    <div class="m"><span>Steady-state output voltage</span><b id="m-vss">—</b><small id="m-vss-h">final cycle-averaged value</small></div>
+    <div class="m"><span>Peak output voltage</span><b id="m-pk">—</b><small id="m-pk-h">marked on the plot</small></div>
+    <div class="m key"><span>Peak overshoot (V)</span><b id="m-osv">—</b><small>V<sub>peak</sub> − V<sub>ss</sub></small></div>
+    <div class="m key"><span>Peak overshoot (%)</span><b id="m-osp">—</b><small>relative to V<sub>ss</sub></small></div>
+    <div class="m"><span>Rise time</span><b id="m-tr">—</b><small>10 % to 90 % of V<sub>ss</sub></small></div>
+    <div class="m key"><span>Settling time</span><b id="m-ts">—</b><small id="m-ts-h">±2 % band</small></div>
+    <div class="m"><span>Ripple voltage</span><b id="m-rip">—</b><small id="m-rip-h">peak-to-peak, last 5 cycles</small></div>
+    <div class="m"><span>Average output current</span><b id="m-io">—</b><small id="m-io-h">V<sub>ss</sub> / R<sub>L</sub></small></div>
+  </div>
+  <div class="ops" id="ops"></div>
+</section>
+
+<section class="panel">
+  <div class="phd"><h2>Waveforms</h2>
+    <div class="tools">
+      <button class="chip" id="btnCursors" aria-pressed="false">Cursors</button>
+      <button class="chip" id="btnLink" aria-pressed="true">Link time axes</button>
+      <button class="chip" id="btnOverlay" aria-pressed="true">Averaged-model overlay</button>
+      <button class="chip" id="btnFit">Fit all</button>
+    </div>
+  </div>
+  <div class="curbar" id="curBar" hidden></div>
+  <p class="hintline">Scroll to zoom, Shift + scroll zooms time only, drag to pan, click a trace to read its exact value, double-click to fit. With cursors on, drag C1 and C2 to measure.</p>
+  <div class="charts" id="charts"></div>
+</section>
+
+<section class="panel">
+  <div class="phd"><h2>Averaged second-order model</h2><p class="note">The CCM derivation from your reference notes, evaluated for the current parameters</p></div>
+  <div class="an">
+    <div>
+      <div class="eq"><span>L<sub>m</sub> di<sub>m</sub>/dt = D V<sub>in</sub> − (1 − D) n V<sub>o</sub></span><i>1.1</i></div>
+      <div class="eq"><span>C dV<sub>o</sub>/dt = (1 − D) n i<sub>m</sub> − V<sub>o</sub>/R</span><i>1.2</i></div>
+      <div class="eq"><span>L<sub>m</sub>C d²V<sub>o</sub>/dt² + (L<sub>m</sub>/R) dV<sub>o</sub>/dt + (1 − D)²n² V<sub>o</sub> = D(1 − D) n V<sub>in</sub></span><i>2.1</i></div>
+      <div class="eq"><span>V<sub>o</sub>(t) = V<sub>o,∞</sub>{1 − e<sup>−ζω<sub>n</sub>t</sup>[cos ω<sub>d</sub>t + ζ/√(1 − ζ²) sin ω<sub>d</sub>t]}</span><i>9.1</i></div>
+      <dl class="kv" id="an-params"></dl>
+    </div>
+    <div>
+      <h3 class="h3">Simulation compared with the model</h3>
+      <table class="cmp" id="an-cmp"></table>
+      <div class="interp" id="interp"></div>
+    </div>
+  </div>
+  <p class="foot">Model scope: the transformer is ideal apart from L<sub>m</sub> and L<sub>k</sub>; there is no core loss, winding resistance or diode reverse recovery. The output diode is a constant V<sub>F</sub>. The MOSFET is R<sub>DS(on)</sub> when on; C<sub>oss</sub> only sets the frequency of the discontinuous-mode ring, whose damping is fixed at Q ≈ 12. The switching model integrates every interval with exact event timing (leakage reset, commutation and zero-current crossings). The averaged model and eq. 9.1 are lossless and valid only in CCM.</p>
+</section>
+</main>
+</div>
+</div>
+<script>
+/* ===== Flyback simulation engine ===== */
+const CH=['vo','im','ip','vds','ids','id','ic','vg','vcl'];
+const MAXPTS=900000;
+function makeBuf(cap){const B={n:0,cap,t:new Float64Array(cap),md:new Uint8Array(cap)};for(const c of CH)B[c]=new Float32Array(cap);return B;}
+function grow(B){const nc=Math.ceil(B.cap*1.5)+64;const t=new Float64Array(nc);t.set(B.t);B.t=t;for(const c of CH){const a=new Float32Array(nc);a.set(B[c]);B[c]=a;}const m=new Uint8Array(nc);m.set(B.md);B.md=m;B.cap=nc;}
+function lb(t,n,x){let a=0,b=n;while(a<b){const m=(a+b)>>1;if(t[m]<x)a=m+1;else b=m;}return a;}
+function makeSim(P,kind){return kind==='avg'?makeAvgSim(P):makeSwitchSim(P);}
+
+/* Switch-level model.
+   Primary: Vin -> Lk -> (Lm || ideal primary) -> drain. RCD clamp from drain to Vin+.
+   Secondary: winding -> Do -> Co(+ESR) || RL. n = Np/Ns.
+   Intervals (md): 0 on, 1 on-commutation, 2 off-clamp (leakage reset), 3 off-transfer, 4 DCM ring. */
+function makeSwitchSim(P){
+  const T=1/P.fs, cycles=Math.max(1,Math.round(P.dur*P.fs)), maxC=Math.floor(MAXPTS/30);
+  if(cycles>maxC)return{error:`${cycles.toLocaleString()} switching cycles is more than this simulator stores (${maxC.toLocaleString()}). Shorten the simulated time or lower the switching frequency.`};
+  const S=Math.max(30,Math.min(260,Math.floor(MAXPTS/cycles)));
+  const nOn=Math.max(4,Math.round(S*P.D)), nOff=Math.max(4,S-nOn), tOn=P.D*T, hOn=tOn/nOn, hOff=(T-tOn)/nOff;
+  const vin=P.vin,nr=P.n,Lm=P.Lm,Lk=P.Lk,R=P.R,esr=P.esr,C=P.C,vf=P.vf,rds=P.rds,rcl=P.rcl,ccl=P.ccl,vgs=P.vgs;
+  const Lt=Lm+Lk, wr=1/Math.sqrt(Lt*P.coss), Zr=Math.sqrt(Lt/P.coss), ar=wr/(2*12);
+  const kR=R/(R+esr), tauC=(R+esr)*C, tauCl=rcl*ccl;
+  const st={t:0,ip:0,im:0,vC:0,vcl:0,on:true,ring:null,clamp:false};
+  const B=makeBuf(cycles*(S+10)+16), cyc=new Int32Array(cycles+1);
+  let k=0;
+  const iDf=()=>{const d=st.im-st.ip;return d>0?nr*d:0;};
+  function rec(){
+    if(B.n>=B.cap)grow(B);
+    const iD=iDf(), vo=(st.vC+iD*esr)*kR; let vds,md;
+    if(st.on){vds=st.ip*rds;md=(st.im-st.ip>1e-9)?1:0;}
+    else if(st.ring){const tau=st.t-st.ring.t0;vds=vin+st.ring.A*Math.exp(-ar*tau)*Math.cos(wr*tau);if(vds<0)vds=0;md=4;}
+    else if(st.clamp||st.ip>1e-12){vds=vin+st.vcl;md=2;}
+    else{vds=vin+nr*(vo+vf);md=3;}
+    const j=B.n++;
+    B.t[j]=st.t;B.vo[j]=vo;B.im[j]=st.im;B.ip[j]=st.ip;B.vds[j]=vds;B.ids[j]=st.on?st.ip:0;
+    B.id[j]=iD;B.ic[j]=(iD*R-st.vC)/(R+esr);B.vg[j]=st.on?vgs:0;B.vcl[j]=st.vcl;B.md[j]=md;
+  }
+  function adv(dt){
+    let rem=dt,g=0;
+    while(rem>1e-15){
+      g++;
+      const iD0=iDf(), vo=(st.vC+iD0*esr)*kR, vs=nr*(vo+vf);
+      let dip=0,dim=0,h=rem,ev=0,clampOn=false,ringMode=false;
+      if(st.on){
+        st.ring=null;
+        if(st.im-st.ip>1e-9){ // secondary still conducting: Lk commutates current
+          dip=(vin-st.ip*rds+vs)/Lk; dim=-vs/Lm;
+          const rel=dip-dim; if(rel>0){const te=(st.im-st.ip)/rel;if(te<h){h=te;ev=1;}}
+        }else{st.ip=st.im;dip=dim=(vin-st.ip*rds)/Lt;}
+      }else if(st.ring){ringMode=true;}
+      else{
+        if(st.im<=1e-12){st.ring={t0:st.t,A:st.clamp?st.vcl:vs};st.im=0;st.ip=0;st.clamp=false;if(g>40)break;continue;}
+        const dipC=(vs-st.vcl)/Lk, dimC=-vs/Lm;
+        if(st.ip>1e-12||dipC>0){
+          clampOn=true;
+          if(st.ip>=st.im-1e-12&&dipC>=dimC){st.ip=st.im;dip=dim=-st.vcl/Lt;} // secondary blocked
+          else{dip=dipC;dim=dimC;}
+          if(dip<0){const te=st.ip/(-dip);if(te<h){h=te;ev=2;}}
+        }else{
+          st.ip=0;dim=dimC;
+          if(dim<0){const te=st.im/(-dim);if(te<h){h=te;ev=3;}}
+        }
+      }
+      st.clamp=clampOn;
+      if(g>14){h=rem;ev=0;}
+      const ip0=st.ip;
+      if(ringMode){const tau=st.t+h-st.ring.t0;st.im=-(st.ring.A/Zr)*Math.exp(-ar*tau)*Math.sin(wr*tau);st.ip=st.im;}
+      else{st.ip+=dip*h;st.im+=dim*h;if(!st.on&&st.ip<0)st.ip=0;}
+      const iD1=iDf();
+      const tg=0.5*(iD0+iD1)*R; st.vC=tg+(st.vC-tg)*Math.exp(-h/tauC);
+      const icl=clampOn?0.5*(ip0+Math.max(0,st.ip)):0, tg2=icl*rcl; st.vcl=tg2+(st.vcl-tg2)*Math.exp(-h/tauCl);
+      st.t+=h; rem-=h;
+      if(ev===1){st.ip=st.im;rec();}
+      else if(ev===2){st.ip=0;if(st.im<=1e-12)st.im=0;st.clamp=false;rec();}
+      else if(ev===3){st.im=0;st.ip=0;st.ring={t0:st.t,A:vs};rec();}
+    }
+  }
+  function cycle(){
+    st.on=true;st.ring=null;st.clamp=false;
+    if(k>0)rec();
+    cyc[k]=B.n-1;
+    for(let j=0;j<nOn;j++){adv(hOn);rec();}
+    st.t=k*T+tOn;B.t[B.n-1]=st.t;
+    st.on=false;rec();
+    for(let j=0;j<nOff;j++){adv(hOff);rec();}
+    st.t=(k+1)*T;B.t[B.n-1]=st.t;
+    k++;
+  }
+  rec();
+  const sim={kind:'sw',P,B,cyc,cycles,T,S,done:false,estimate:cycles*(S+4),
+    step(budget){const goal=B.n+budget;while(k<cycles&&B.n<goal)cycle();if(k>=cycles){cyc[cycles]=B.n-1;sim.done=true;}return sim.done;},
+    runAll(){while(k<cycles)cycle();cyc[cycles]=B.n-1;sim.done=true;},
+    progress(){return k/cycles;},tNow(){return st.t;}};
+  return sim;
+}
+
+/* Averaged CCM model (eqs. 1.1, 1.2 of the reference derivation), RK4 */
+function makeAvgSim(P){
+  const a=(1-P.D)*P.n, wn=a/Math.sqrt(P.Lm*P.C), rc=1/(P.R*P.C);
+  let N=Math.ceil(P.dur*Math.max(wn,rc)*30);N=Math.max(4000,Math.min(400000,N));
+  const h=P.dur/N, B=makeBuf(N+2);
+  let im=0,vo=0,t=0,k=0;
+  const f=(i,v)=>[(P.D*P.vin-a*v)/P.Lm,(a*i-v/P.R)/P.C];
+  function rec(){if(B.n>=B.cap)grow(B);const j=B.n++;B.t[j]=t;B.vo[j]=vo;B.im[j]=im;B.ip[j]=P.D*im;B.vds[j]=(1-P.D)*(P.vin+P.n*vo);B.ids[j]=P.D*im;B.id[j]=a*im;B.ic[j]=a*im-vo/P.R;B.vg[j]=P.D*P.vgs;B.vcl[j]=0;B.md[j]=5;}
+  function rk(){const[a1,b1]=f(im,vo),[a2,b2]=f(im+a1*h/2,vo+b1*h/2),[a3,b3]=f(im+a2*h/2,vo+b2*h/2),[a4,b4]=f(im+a3*h,vo+b3*h);im+=h*(a1+2*a2+2*a3+a4)/6;vo+=h*(b1+2*b2+2*b3+b4)/6;t=(k+1)*h;}
+  rec();
+  const sim={kind:'avg',P,B,N,T:1/P.fs,done:false,estimate:N+1,
+    step(b){const g=Math.min(N,k+b);while(k<g){rk();k++;rec();}if(k>=N)sim.done=true;return sim.done;},
+    runAll(){sim.step(N);},progress(){return k/N;},tNow(){return t;}};
+  return sim;
+}
+
+/* Transient metrics from the simulated output */
+function computeMetrics(sim,band){
+  const B=sim.B,P=sim.P,n=B.n,t=B.t,vo=B.vo,tEnd=t[n-1],sw=sim.kind==='sw';
+  let at,av,na;
+  if(sw){na=sim.cycles;at=new Float64Array(na);av=new Float64Array(na);const cy=sim.cyc;
+    for(let k=0;k<na;k++){const a=cy[k],b=cy[k+1];let s=0;for(let i=a;i<b;i++)s+=(vo[i]+vo[i+1])*(t[i+1]-t[i]);const d=t[b]-t[a];av[k]=d>0?0.5*s/d:vo[a];at[k]=0.5*(t[a]+t[b]);}}
+  else{na=n;at=t;av=vo;}
+  const win=sw?Math.max(5*sim.T,0.05*tEnd):0.05*tEnd;
+  const i0=Math.max(0,Math.min(n-2,lb(t,n,tEnd-win)));
+  const st={};
+  for(const c of CH){const y=B[c];let mx=-Infinity,mn=Infinity,s=0,s2=0;
+    for(let i=i0;i<n;i++){const v=y[i];if(v>mx)mx=v;if(v<mn)mn=v;if(i<n-1){const dt=t[i+1]-t[i],w=y[i+1];s+=(v+w)*0.5*dt;s2+=(v*v+w*w)*0.5*dt;}}
+    const d=t[n-1]-t[i0]||1;st[c]={max:mx,min:mn,avg:s/d,rms:Math.sqrt(Math.max(0,s2/d))};}
+  const vss=st.vo.avg;
+  let rip=NaN;if(sw){const j=lb(t,n,tEnd-5*sim.T);let mx=-Infinity,mn=Infinity;for(let i=j;i<n;i++){if(vo[i]>mx)mx=vo[i];if(vo[i]<mn)mn=vo[i];}rip=mx-mn;}
+  let pk=-Infinity,pki=0;for(let i=0;i<n;i++)if(vo[i]>pk){pk=vo[i];pki=i;}
+  const lo=vss*(1-band),hi=vss*(1+band);
+  const cross=lvl=>{for(let k=0;k<na;k++)if(av[k]>=lvl){if(k===0)return at[0];const f=(lvl-av[k-1])/(av[k]-av[k-1]);return at[k-1]+f*(at[k]-at[k-1]);}return NaN;};
+  const t10=cross(0.1*vss),t90=cross(0.9*vss);
+  let last=-1;for(let k=0;k<na;k++)if(av[k]<lo||av[k]>hi)last=k;
+  let ts=NaN,tsV=NaN;
+  if(last<0){ts=at[0];tsV=av[0];}
+  else if(last<na-1){const a=av[last],b=av[last+1],edge=a>hi?hi:lo,f=b!==a?(edge-a)/(b-a):0;ts=at[last]+Math.max(0,Math.min(1,f))*(at[last+1]-at[last]);tsV=edge;}
+  let vdsAll=-Infinity;for(let i=0;i<n;i++)if(B.vds[i]>vdsAll)vdsAll=B.vds[i];
+  let dcm=false;if(sw)for(let i=i0;i<n;i++)if(B.md[i]===4){dcm=true;break;}
+  const io=vss/P.R,pout=st.vo.rms*st.vo.rms/P.R,pin=P.vin*st.ids.avg,eff=pin>0?pout/pin:NaN;
+  return{vss,pk,pki,tpk:t[pki],osV:pk-vss,osP:(pk-vss)/vss*100,rip,t10,t90,tr:t90-t10,ts,tsV,lo,hi,band,io,pout,pin,eff,dcm,st,tEnd,vdsAll,
+    settledOk:Number.isFinite(ts)&&ts<0.8*tEnd,valid:vss>1e-6};
+}
+
+/* Analytic second-order response (eq. 9.1 and its critically/over-damped forms) */
+function analytic(P,band,tEnd){
+  const a=(1-P.D)*P.n,Vinf=P.D*P.vin/a,wn=a/Math.sqrt(P.Lm*P.C),z=Math.sqrt(P.Lm/P.C)/(2*P.R*a);
+  const under=z<1,wd=under?wn*Math.sqrt(1-z*z):0;let f;
+  if(under){const c=z/Math.sqrt(1-z*z);f=t=>Vinf*(1-Math.exp(-z*wn*t)*(Math.cos(wd*t)+c*Math.sin(wd*t)));}
+  else if(Math.abs(z-1)<1e-6){f=t=>Vinf*(1-(1+wn*t)*Math.exp(-wn*t));}
+  else{const r=Math.sqrt(z*z-1),s1=-wn*(z-r),s2=-wn*(z+r);f=t=>Vinf*(1+(s2*Math.exp(s1*t)-s1*Math.exp(s2*t))/(s1-s2));}
+  const tp=under?Math.PI/wd:NaN,Mp=under?Math.exp(-Math.PI*z/Math.sqrt(1-z*z))*100:0;
+  const sigma=under?z*wn:wn*(z-Math.sqrt(Math.max(0,z*z-1)));
+  const Hh=Math.max(tEnd,14/sigma),Ns=Math.max(20000,Math.min(400000,Math.ceil(Hh*Math.max(wd,wn)/(2*Math.PI)*60)));
+  let lastI=-1,t10=NaN,t90=NaN;const lo=Vinf*(1-band),hi=Vinf*(1+band);
+  for(let i=0;i<=Ns;i++){const t=Hh*i/Ns,v=f(t);if(Number.isNaN(t10)&&v>=0.1*Vinf)t10=t;if(Number.isNaN(t90)&&v>=0.9*Vinf)t90=t;if(v<lo||v>hi)lastI=i;}
+  const ts=lastI<0?0:lastI>=Ns?NaN:Hh*(lastI+1)/Ns;
+  const M=Math.max(3000,Math.min(40000,Math.ceil(tEnd*Math.max(wd,wn)/(2*Math.PI)*80)));
+  const ct=new Float64Array(M+1),cy=new Float32Array(M+1);for(let i=0;i<=M;i++){ct[i]=tEnd*i/M;cy[i]=f(ct[i]);}
+  const K=2*P.Lm*P.fs/(P.n*P.n*P.R),Kc=(1-P.D)*(1-P.D);
+  return{a,Vinf,wn,z,wd,under,tp,Mp,ts,tr:t90-t10,f,curve:{t:ct,y:cy,n:M+1},K,Kc,dcmPred:K<Kc,
+    VoDcm:P.vin*P.D*Math.sqrt(P.R/(2*P.Lm*P.fs)),pkV:under?Vinf*(1+Mp/100):Vinf};
+}
+if(typeof module!=='undefined')module.exports={makeSim,computeMetrics,analytic,lb};
+
+/* ===== Interface ===== */
+const $=id=>document.getElementById(id);
+const PARAMS=[
+ {k:'vin',grp:'src',label:'Input voltage',sym:'V<sub>in</sub>',unit:'V',sc:1,def:48,min:1,max:1500,step:1},
+ {k:'fs',grp:'src',label:'Switching frequency',sym:'f<sub>s</sub>',unit:'kHz',sc:1e3,def:100,min:1,max:2000,step:5},
+ {k:'D',grp:'src',label:'Duty cycle',sym:'D',unit:'',sc:1,def:0.4,min:0.02,max:0.95,step:0.01,slider:true,smin:0.02,smax:0.95,sstep:0.005},
+ {k:'vgs',grp:'src',label:'Gate drive level',sym:'V<sub>GS</sub>',unit:'V',sc:1,def:12,min:1,max:25,step:1},
+ {k:'n',grp:'x',label:'Turns ratio N<sub>p</sub>/N<sub>s</sub>',sym:'n',unit:': 1',sc:1,def:2.5,min:0.05,max:100,step:0.1,slider:true,smin:0.5,smax:10,sstep:0.05},
+ {k:'Lm',grp:'x',label:'Magnetizing inductance',sym:'L<sub>m</sub>',unit:'µH',sc:1e-6,def:200,min:0.1,max:1e5,step:10},
+ {k:'Lk',grp:'x',label:'Leakage inductance',sym:'L<sub>k</sub>',unit:'µH',sc:1e-6,def:2,min:0.001,max:1e3,step:0.5},
+ {k:'rds',grp:'q',label:'On-resistance',sym:'R<sub>DS(on)</sub>',unit:'mΩ',sc:1e-3,def:80,min:0,max:1e5,step:10},
+ {k:'coss',grp:'q',label:'Output capacitance',sym:'C<sub>oss</sub>',unit:'pF',sc:1e-12,def:150,min:1,max:1e5,step:10},
+ {k:'vdsmax',grp:'q',label:'Drain voltage rating',sym:'V<sub>DS,max</sub>',unit:'V',sc:1,def:200,min:1,max:5000,step:10},
+ {k:'rcl',grp:'cl',label:'Clamp resistor',sym:'R<sub>cl</sub>',unit:'kΩ',sc:1e3,def:10,min:0.01,max:1e4,step:1},
+ {k:'ccl',grp:'cl',label:'Clamp capacitor',sym:'C<sub>cl</sub>',unit:'nF',sc:1e-9,def:10,min:0.1,max:1e5,step:1},
+ {k:'vf',grp:'o',label:'Diode forward voltage',sym:'V<sub>F</sub>',unit:'V',sc:1,def:0.5,min:0,max:5,step:0.05},
+ {k:'C',grp:'o',label:'Output capacitance',sym:'C<sub>o</sub>',unit:'µF',sc:1e-6,def:220,min:0.01,max:1e5,step:10},
+ {k:'esr',grp:'o',label:'Capacitor ESR',sym:'ESR',unit:'mΩ',sc:1e-3,def:20,min:0,max:1e4,step:5},
+ {k:'R',grp:'o',label:'Load resistance',sym:'R<sub>L</sub>',unit:'Ω',sc:1,def:6,min:0.05,max:1e5,step:0.5,slider:true,smin:1,smax:100,sstep:0.5},
+ {k:'dur',grp:'sim',label:'Simulated time',sym:'t<sub>sim</sub>',unit:'ms',sc:1e-3,def:20,min:0.05,max:500,step:1},
+];
+const GROUPS=[['src','Source and PWM'],['x','Transformer'],['q','MOSFET'],['cl','RCD clamp snubber'],['o','Output stage'],['sim','Simulation']];
+const PI=Object.fromEntries(PARAMS.map(p=>[p.k,p]));
+const PV={};PARAMS.forEach(p=>PV[p.k]=p.def);
+let MODEL='sw',BAND=0.02,SIM=null,MET=null,ANA=null,RUN=0,PAUSED=false,LINK=true,OVERLAY=true,VIEWFIT=true,PIN_T=null,simTimer=0,lastMs=0;
+const CUR={on:false,t1:0,t2:0};
+const getP=()=>{const o={};PARAMS.forEach(p=>o[p.k]=PV[p.k]*p.sc);return o;};
+
+/* ---------- formatting ---------- */
+function sv(v,u=''){return si(v,u,4).replace(/(\.\d*?)0+(?=\s|$)/,'$1').replace(/\.(?=\s|$)/,'');}
+function si(v,u='',p=4){
+  if(v==null||!Number.isFinite(v))return'—';
+  if(v===0)return'0'+(u?' '+u:'');
+  const a=Math.abs(v),T=[[1e9,'G'],[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p']];
+  let m=1e-12,s='p';for(const[mm,ss]of T)if(a>=mm*0.99995){m=mm;s=ss;break;}
+  let str=(v/m).toPrecision(p);if(str.includes('e'))str=String(+str);
+  return str+((u||s)?' '+s+u:'');
+}
+const fT=t=>si(t,'s',5);
+const pc=(v,d=1)=>Number.isFinite(v)?v.toFixed(d)+' %':'—';
+function niceStep(range,target){if(!(range>0))return 1;const raw=range/target,e=Math.floor(Math.log10(raw)),f=raw/10**e;return(f<1.5?1:f<3?2:f<7?5:10)*10**e;}
+const decPl=s=>s>=1?0:Math.min(9,Math.ceil(-Math.log10(s)-1e-9));
+function tUnit(span){return span>=2?[1,'s']:span>=2e-3?[1e-3,'ms']:span>=2e-6?[1e-6,'µs']:[1e-9,'ns'];}
+function yUnit(m){return m>=1000?[1e3,'k']:(m>=1||m===0)?[1,'']:m>=1e-3?[1e-3,'m']:[1e-6,'µ'];}
+
+/* ---------- sidebar ---------- */
+function buildSide(){
+  let h='';
+  for(const[g,name]of GROUPS){
+    h+=`<fieldset class="grp"><legend>${name}</legend><div class="fields">`;
+    for(const p of PARAMS.filter(q=>q.grp===g)){
+      h+=`<label class="fld${p.slider?' wide':''}"><span class="fl">${p.label} <var>${p.sym}</var></span><span class="inp"><input type="number" id="in-${p.k}" data-k="${p.k}" value="${PV[p.k]}" min="${p.min}" max="${p.max}" step="${p.step}" inputmode="decimal"><em>${p.unit}</em></span>${p.slider?`<input type="range" id="rg-${p.k}" data-k="${p.k}" min="${p.smin}" max="${p.smax}" step="${p.sstep}" value="${PV[p.k]}" aria-label="${p.label.replace(/<[^>]+>/g,'')}">`:''}</label>`;
+    }
+    if(g==='sim')h+=`<label class="fld"><span class="fl">Settling band</span><span class="inp"><select id="band"><option value="0.02">±2 %</option><option value="0.05">±5 %</option><option value="0.01">±1 %</option></select></span></label>`;
+    h+='</div></fieldset>';
+  }
+  $('paramGroups').innerHTML=h;
+  $('paramGroups').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(Number.isFinite(v))setParam(k,v,e.target);});
+  $('band').addEventListener('change',e=>{BAND=+e.target.value;if(SIM&&SIM.done){MET=computeMetrics(SIM,BAND);ANA=analytic(SIM.P,BAND,SIM.B.t[SIM.B.n-1]);renderAll();}});
+}
+function setParam(k,v,src){
+  const p=PI[k];v=Math.min(p.max,Math.max(p.min,v));PV[k]=v;
+  for(const pre of['in-','rg-','pp-']){const el=$(pre+k);if(el&&el!==src)el.value=v;}
+  updateDiagram();scheduleSim();
+}
+function scheduleSim(){clearTimeout(simTimer);simTimer=setTimeout(()=>runFull(false),160);}
+
+/* ---------- running ---------- */
+function setStatus(msg,warn){const s=$('status');s.innerHTML=msg;s.classList.toggle('warn',!!warn);}
+function setButtons(){ $('btnStart').disabled=!!RUN; $('btnStop').disabled=!RUN; $('btnStart').textContent=PAUSED?'Resume':'Start'; }
+function newSim(){
+  const P=getP();
+  if(!(P.D>0&&P.D<1))return{error:'Duty cycle must be between 0 and 1.'};
+  return makeSim(P,MODEL);
+}
+function runFull(fit){
+  stopAnim(true);PAUSED=false;
+  const s=newSim();if(s.error){setStatus(s.error,true);setButtons();return;}
+  const t0=performance.now();s.runAll();lastMs=performance.now()-t0;
+  finishSim(s,fit);
+}
+function finishSim(s,fit){
+  SIM=s;PAUSED=false;CHARTS.forEach(c=>c.pin=null);PIN_T=null;resetPhase();
+  MET=computeMetrics(s,BAND);ANA=analytic(s.P,BAND,s.B.t[s.B.n-1]);
+  const tE=s.B.t[s.B.n-1];
+  if(fit||VIEWFIT||CHARTS.some(c=>c.x1>tE*1.06||c.x0<-tE*0.06))fitAll(true);
+  $('prog').style.width='100%';
+  renderAll();setButtons();
+  const cyc=s.kind==='sw'?`${s.cycles.toLocaleString()} switching cycles, `:'';
+  const warn=[];
+  if(MET.valid&&!MET.settledOk)warn.push('The output has not settled inside the simulated time; increase the simulated time.');
+  if(s.kind==='sw'&&MET.st.vds.max>s.P.vdsmax)warn.push(`Steady-state peak drain voltage ${si(MET.st.vds.max,'V')} exceeds the ${si(s.P.vdsmax,'V')} rating.`);
+  const note=[];
+  if(!warn.length&&s.kind==='sw'&&MET.vdsAll>s.P.vdsmax)note.push(`During start-up the drain reaches ${si(MET.vdsAll,'V')}, above the ${si(s.P.vdsmax,'V')} rating, because the clamp capacitor starts discharged and the magnetizing current overshoots. A soft-start would limit this.`);
+  const extra=[...warn,...note];
+  setStatus(`${s.kind==='sw'?'Switching':'Averaged'} model complete: ${cyc}${s.B.n.toLocaleString()} samples in ${Math.max(1,Math.round(lastMs))} ms.${extra.length?'<br>'+extra.join('<br>'):''}`,warn.length>0);
+}
+function startAnim(){
+  if(RUN)return;
+  if(!PAUSED||!SIM||SIM.done){
+    const s=newSim();if(s.error){setStatus(s.error,true);return;}
+    SIM=s;MET=null;ANA=analytic(s.P,BAND,s.P.dur);PIN_T=null;CHARTS.forEach(c=>c.pin=null);
+    fitAll(false,s.P.dur);renderAll();
+  }
+  PAUSED=false;
+  const budget=Math.max(2500,Math.ceil(SIM.estimate/170));
+  const t0=performance.now();
+  const tick=()=>{
+    SIM.step(budget);
+    $('prog').style.width=(SIM.progress()*100).toFixed(1)+'%';
+    const B=SIM.B;$('hd-vo').textContent=si(B.vo[B.n-1],'V');
+    setStatus(`Running: t = ${fT(SIM.tNow())} of ${fT(SIM.P.dur)}`);
+    drawAll();
+    if(SIM.done){RUN=0;lastMs=performance.now()-t0;finishSim(SIM,false);}
+    else RUN=requestAnimationFrame(tick);
+  };
+  RUN=requestAnimationFrame(tick);setButtons();
+}
+function stopAnim(silent){
+  if(!RUN)return;cancelAnimationFrame(RUN);RUN=0;
+  PAUSED=!!(SIM&&!SIM.done);
+  if(!silent&&PAUSED)setStatus(`Stopped at t = ${fT(SIM.tNow())}. Resume continues from here; Run transient analysis finishes it instantly.`);
+  setButtons();
+}
+
+/* ---------- metrics & panels ---------- */
+function renderAll(){renderMetrics();renderAnalysis();updateDiagram();drawAll();updateCurBar();refreshPop();}
+function renderMetrics(){
+  const M=MET,set=(id,v)=>{$(id).innerHTML=v;};
+  const bandTxt=`±${(BAND*100).toFixed(0)} % band`;
+  if(!M||!M.valid){['m-vss','m-pk','m-osv','m-osp','m-tr','m-ts','m-rip','m-io'].forEach(id=>set(id,'—'));
+    ['hd-mode','hd-eff','hd-vds'].forEach(id=>$(id).textContent='—');if(!RUN)$('hd-vo').textContent='—';$('ops').innerHTML='';set('m-ts-h',bandTxt);return;}
+  const sw=SIM.kind==='sw',P=SIM.P;
+  set('m-vss',si(M.vss,'V'));
+  set('m-pk',si(M.pk,'V'));set('m-pk-h',`at t = ${fT(M.tpk)}`);
+  set('m-osv',si(Math.max(0,M.osV),'V'));set('m-osp',pc(Math.max(0,M.osP),2));
+  set('m-tr',si(M.tr,'s'));
+  set('m-ts',Number.isFinite(M.ts)?si(M.ts,'s'):'Not settled');set('m-ts-h',bandTxt+(sw?', cycle-averaged':''));
+  set('m-rip',sw?si(M.rip,'V'):'n/a');set('m-rip-h',sw?`peak-to-peak, last 5 cycles (${pc(M.rip/M.vss*100,2)})`:'averaging removes switching ripple');
+  set('m-io',si(M.io,'A'));set('m-io-h',`V<sub>ss</sub> / R<sub>L</sub>, P<sub>o</sub> = ${si(M.pout,'W')}`);
+  $('hd-vo').textContent=si(M.vss,'V');
+  $('hd-mode').textContent=sw?(M.dcm?'DCM':'CCM'):'Averaged';
+  $('hd-eff').textContent=sw?pc(M.eff*100,1):'ideal';
+  const vpk=M.st.vds.max;$('hd-vds').textContent=si(vpk,'V');$('hd-vds').classList.toggle('bad',sw&&vpk>P.vdsmax);
+  const ops=[];
+  if(sw){
+    ops.push(`Mode <b>${M.dcm?'discontinuous (DCM)':'continuous (CCM)'}</b>`);
+    ops.push(`Magnetizing current <b>${si(M.st.im.min,'A')} to ${si(M.st.im.max,'A')}</b>`);
+    ops.push(`Clamp voltage <b>${si(M.st.vcl.avg,'V')}</b>`);
+    ops.push(`Peak v<sub>DS</sub> <b class="${vpk>P.vdsmax?'bad':''}">${si(vpk,'V')}</b> of ${si(P.vdsmax,'V')} rating`);
+    ops.push(`Start-up peak v<sub>DS</sub> <b class="${M.vdsAll>P.vdsmax?'bad':''}">${si(M.vdsAll,'V')}</b>`);
+    ops.push(`Peak diode current <b>${si(M.st.id.max,'A')}</b>`);
+    ops.push(`Input power <b>${si(M.pin,'W')}</b>`);
+  }else{
+    ops.push(`Average magnetizing current <b>${si(M.st.im.avg,'A')}</b>`);
+    ops.push('The averaged model ignores losses, V<sub>F</sub>, leakage and the clamp.');
+  }
+  $('ops').innerHTML=ops.map(x=>`<span>${x}</span>`).join('');
+  $('mNote').textContent=`Start-up from zero stored energy, open loop at D = ${P.D}`;
+}
+function renderAnalysis(){
+  if(!ANA||!SIM)return;const A=ANA,P=SIM.P,M=MET;
+  const cls=A.z<1?'underdamped':Math.abs(A.z-1)<1e-3?'critically damped':'overdamped';
+  $('an-params').innerHTML=[
+    ['Final value V<sub>o,∞</sub> = D V<sub>in</sub> / ((1 − D) n)',si(A.Vinf,'V')],
+    ['Natural frequency ω<sub>n</sub> = (1 − D) n / √(L<sub>m</sub>C)',`${si(A.wn,'rad/s')} (${si(A.wn/2/Math.PI,'Hz')})`],
+    ['Damping ratio ζ = √(L<sub>m</sub>/C) / (2R(1 − D) n)',`${A.z.toPrecision(3)}, ${cls}`],
+    ['Damped frequency ω<sub>d</sub> = ω<sub>n</sub>√(1 − ζ²)',A.under?si(A.wd,'rad/s'):'no oscillation'],
+    ['Line-to-output DC gain V<sub>o,∞</sub>/V<sub>in</sub>',(A.Vinf/P.vin).toPrecision(4)],
+    ['CCM check K = 2L<sub>m</sub>f<sub>s</sub>/(n²R) vs (1 − D)²',`${A.K.toPrecision(3)} vs ${A.Kc.toPrecision(3)}: ${A.dcmPred?'DCM expected':'CCM expected'}`],
+  ].map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('');
+  const sw=SIM.kind==='sw',col=sw?'Switching simulation':'Averaged simulation (RK4)';
+  const row=(l,a,b)=>`<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
+  const ok=M&&M.valid;
+  $('an-cmp').innerHTML=`<thead><tr><th></th><th>${col}</th><th>Eq. 9.1</th></tr></thead><tbody>`+
+    row('Steady-state output',ok?si(M.vss,'V'):'—',si(A.Vinf,'V'))+
+    row('Peak output',ok?si(M.pk,'V'):'—',si(A.pkV,'V'))+
+    row('Peak overshoot',ok?pc(Math.max(0,M.osP),1):'—',pc(A.Mp,1))+
+    row('Peak time',ok?si(M.tpk,'s'):'—',A.under?si(A.tp,'s'):'—')+
+    row('Rise time, 10–90 %',ok?si(M.tr,'s'):'—',si(A.tr,'s'))+
+    row(`Settling time, ±${(BAND*100).toFixed(0)} %`,ok?(Number.isFinite(M.ts)?si(M.ts,'s'):'not settled'):'—',Number.isFinite(A.ts)?si(A.ts,'s'):'—')+'</tbody>';
+  const t=[];
+  if(ok&&sw){
+    t.push(`<p>At steady state the converter runs in <b>${M.dcm?'discontinuous':'continuous'} conduction</b>${M.dcm?': the magnetizing current returns to zero each cycle, so eq. 9.1 and the CCM ratio no longer apply. The ideal DCM output would be V<sub>in</sub>D√(R/(2L<sub>m</sub>f<sub>s</sub>)) = '+si(A.VoDcm,'V')+'.':`: the magnetizing current stays between ${si(M.st.im.min,'A')} and ${si(M.st.im.max,'A')}.`}</p>`);
+    if(!M.dcm){const loss=A.Vinf-M.vss;t.push(`<p>The simulated output sits ${si(loss,'V')} below the ideal ${si(A.Vinf,'V')}: the diode drop accounts for ${si(P.vf,'V')} and the rest comes from R<sub>DS(on)</sub>, ESR and energy lost to the clamp.</p>`);}
+    t.push(`<p>The averaged model predicts ζ = ${A.z.toPrecision(3)} (${cls})${A.under?`, ringing at ${si(A.wd/2/Math.PI,'Hz')}`:''}. The switching model shows ${pc(Math.max(0,M.osP),1)} overshoot against ${pc(A.Mp,1)} from eq. 9.1. Switching losses add damping, and at start-up the magnetizing current can touch zero, briefly putting the converter in DCM; this is the CCM caveat in section 12 of the notes.</p>`);
+    const vpk=M.st.vds.max;t.push(`<p>The clamp holds the drain at ${si(vpk,'V')} peak, ${pc(vpk/P.vdsmax*100,0)} of the MOSFET rating. ${vpk>P.vdsmax?'<b>That exceeds the rating:</b> lower R<sub>cl</sub>, reduce L<sub>k</sub>, or choose a higher-voltage MOSFET.':'Raising L<sub>k</sub> or R<sub>cl</sub> pushes this higher.'}</p>`);
+  }else if(ok){
+    t.push(`<p>This is the averaged CCM model integrated numerically, so it should match eq. 9.1 closely. It assumes the converter stays in CCM; switch to the switching model to see whether it really does.</p>`);
+  }
+  $('interp').innerHTML=t.join('');
+}
+
+/* ---------- charts ---------- */
+const LP=58,RP=14,TP=14,BP=30;
+const COL={};
+function loadColors(){const cs=getComputedStyle(document.documentElement);['--c-vo','--c-im','--c-ip','--c-vds','--c-ids','--c-id','--c-ic','--c-vg','--c-ana','--or','--or-d','--or-s','--or-m','--teal','--ink','--ink2','--muted','--rule','--rule2','--sunk','--panel','--grid','--warn'].forEach(k=>COL[k]=cs.getPropertyValue(k).trim());}
+const CHARTS=[
+ {id:'vo',title:'Output voltage',unit:'V',wide:true,ser:[{k:'vo',name:'v_o',col:'--c-vo',w:1.8}]},
+ {id:'im',title:'Magnetizing and primary current',unit:'A',ser:[{k:'im',name:'i_Lm',col:'--c-im',w:1.8},{k:'ip',name:'i_p (through L_k)',col:'--c-ip',w:1.1,dash:[5,3]}]},
+ {id:'vds',title:'MOSFET drain–source voltage',unit:'V',ser:[{k:'vds',name:'v_DS',col:'--c-vds',w:1.5}]},
+ {id:'ids',title:'MOSFET drain current',unit:'A',ser:[{k:'ids',name:'i_D(Q1)',col:'--c-ids',w:1.6}]},
+ {id:'id',title:'Output diode current',unit:'A',ser:[{k:'id',name:'i_Do',col:'--c-id',w:1.6}]},
+ {id:'ic',title:'Output capacitor current',unit:'A',ser:[{k:'ic',name:'i_Co',col:'--c-ic',w:1.6}]},
+ {id:'vg',title:'PWM gate signal',unit:'V',ser:[{k:'vg',name:'v_GS',col:'--c-vg',w:1.6}]},
+];
+const nm=s=>s.replace(/_(\([^)]*\)|[A-Za-z0-9]+)/g,'<sub>$1</sub>');
+const plain=s=>s.replace(/_/g,'');
+function buildCharts(){
+  const host=$('charts');
+  for(const c of CHARTS){
+    const d=document.createElement('div');d.className='chart'+(c.wide?' wide':'');
+    const legs=c.ser.length>1||c.id==='vo'?`<span class="leg" id="leg-${c.id}"></span>`:'';
+    d.innerHTML=`<div class="chd"><span class="sw" style="background:var(${c.ser[0].col})"></span><h3 id="ttl-${c.id}">${c.title}</h3><span class="unit">${c.unit}</span>${legs}<span class="ro" id="ro-${c.id}" aria-live="polite"></span></div><div class="cv"><canvas class="b" aria-hidden="true"></canvas><canvas class="o" tabindex="0" aria-label="${c.title} plot. Arrow keys pan, plus and minus zoom, 0 fits."></canvas></div>`;
+    host.appendChild(d);
+    Object.assign(c,{el:d,base:d.querySelector('canvas.b'),ov:d.querySelector('canvas.o'),x0:0,x1:1,y0:0,y1:1,yAuto:true,pin:null,hover:null,drag:false});
+    wireChart(c);
+  }
+  updateLegends();
+}
+function updateLegends(){
+  for(const c of CHARTS){const el=$('leg-'+c.id);if(!el)continue;
+    const items=c.ser.map(s=>`<span><i class="${s.dash?'d':''}" style="border-color:var(${s.col})"></i>${nm(s.name)}</span>`);
+    if(c.id==='vo'&&OVERLAY)items.push(`<span><i class="d" style="border-color:var(--c-ana)"></i>averaged model, eq. 9.1 (lossless)</span>`);
+    el.innerHTML=c.id==='vo'&&!OVERLAY?'':items.join('');}
+  const av=MODEL==='avg';
+  CHARTS.forEach(c=>{$('ttl-'+c.id).textContent=c.title+(av&&c.id!=='vo'?', cycle-averaged':'');});
+}
+function seriesOf(c){
+  if(!SIM)return[];const B=SIM.B;
+  const out=c.ser.map(s=>({t:B.t,y:B[s.k],n:B.n,name:s.name,col:COL[s.col],dash:s.dash,w:s.w||1.6,main:true}));
+  if(c.id==='vo'&&OVERLAY&&ANA)out.push({t:ANA.curve.t,y:ANA.curve.y,n:ANA.curve.n,name:'eq. 9.1 model',col:COL['--c-ana'],dash:[6,4],w:1.2,main:false});
+  return out;
+}
+function decim(s,x0,x1,pw){
+  const t=s.t,y=s.y,n=s.n;if(n<1)return{lo:Infinity,hi:-Infinity,raw:true,i0:0,i1:0};
+  let i0=lb(t,n,x0);if(i0>0)i0--;let i1=Math.min(n,lb(t,n,x1)+1);
+  let lo=Infinity,hi=-Infinity;
+  if(i1-i0<=pw*2.5){for(let i=i0;i<i1;i++){const v=y[i];if(v<lo)lo=v;if(v>hi)hi=v;}return{raw:true,i0,i1,lo,hi};}
+  const mn=new Float32Array(pw).fill(Infinity),mx=new Float32Array(pw).fill(-Infinity),fi=new Int32Array(pw).fill(-1),la=new Int32Array(pw),k=pw/(x1-x0);
+  for(let i=i0;i<i1;i++){let cc=Math.floor((t[i]-x0)*k);if(cc<0)cc=0;else if(cc>=pw)cc=pw-1;const v=y[i];if(v<mn[cc])mn[cc]=v;if(v>mx[cc])mx[cc]=v;if(fi[cc]<0)fi[cc]=i;la[cc]=i;}
+  for(let cc=0;cc<pw;cc++)if(fi[cc]>=0){if(mn[cc]<lo)lo=mn[cc];if(mx[cc]>hi)hi=mx[cc];}
+  return{raw:false,mn,mx,fi,la,lo,hi};
+}
+function sizeCanvas(c){
+  const r=c.base.parentElement.getBoundingClientRect(),W=Math.max(240,Math.round(r.width)),H=Math.max(140,Math.round(r.height)),dpr=window.devicePixelRatio||1;
+  for(const cv of[c.base,c.ov]){const w=Math.round(W*dpr),h=Math.round(H*dpr);if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}}
+  c.W=W;c.H=H;c.dpr=dpr;c.pw=W-LP-RP;c.ph=H-TP-BP;
+}
+function tag(ctx,x,y,text,bg,fg,align){
+  ctx.font='600 11px Archivo, system-ui, sans-serif';const w=ctx.measureText(text).width+10;
+  let xx=align==='right'?x-w:x;ctx.fillStyle=bg;ctx.beginPath();if(ctx.roundRect)ctx.roundRect(xx,y,w,17,4);else ctx.rect(xx,y,w,17);ctx.fill();
+  ctx.fillStyle=fg||'#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(text,xx+5,y+9);return w;
+}
+function drawBase(c){
+  sizeCanvas(c);
+  const{W,H,dpr,pw,ph}=c,ctx=c.base.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+  ctx.font='11px Archivo, system-ui, sans-serif';
+  const ser=seriesOf(c);
+  if(!ser.length||ser[0].n<2){ctx.fillStyle=COL['--muted'];ctx.textAlign='left';ctx.fillText('Start the simulation to plot this waveform.',LP+10,TP+ph/2);c.X=null;return;}
+  const cols=Math.max(1,Math.floor(pw)),dec=ser.map(s=>decim(s,c.x0,c.x1,cols));
+  if(c.yAuto){
+    let lo=Infinity,hi=-Infinity;dec.forEach(d=>{if(d.lo<lo)lo=d.lo;if(d.hi>hi)hi=d.hi;});
+    if(!Number.isFinite(lo)){lo=0;hi=1;}
+    if(c.id==='vg'||c.id==='ids'||c.id==='id'){lo=Math.min(lo,0);}
+    if(hi-lo<1e-12){const m=Math.abs(hi)||1;lo-=m*0.05;hi+=m*0.05;}
+    const p=(hi-lo)*0.08;c.y0=lo-p;c.y1=hi+p;
+  }
+  const{x0,x1,y0,y1}=c,X=v=>LP+(v-x0)/(x1-x0)*pw,Y=v=>TP+(y1-v)/(y1-y0)*ph;c.X=X;c.Y=Y;
+  ctx.fillStyle=COL['--sunk'];ctx.fillRect(LP,TP,pw,ph);
+  ctx.lineWidth=1;ctx.fillStyle=COL['--muted'];
+  const[tsc,tun]=tUnit(x1-x0),xs=niceStep(x1-x0,Math.max(3,pw/95)),xd=decPl(xs/tsc);
+  ctx.textAlign='center';ctx.textBaseline='top';
+  for(let g=Math.ceil(x0/xs)*xs,i=0;g<=x1+xs*1e-6&&i<200;g+=xs,i++){const xx=Math.round(X(g))+.5;if(xx<LP-1||xx>LP+pw+1)continue;ctx.strokeStyle=COL['--grid'];ctx.beginPath();ctx.moveTo(xx,TP);ctx.lineTo(xx,TP+ph);ctx.stroke();const v=Math.abs(g)<xs*1e-6?0:g/tsc;ctx.fillText(v.toFixed(xd),xx,TP+ph+5);}
+  const[ysc,yun]=yUnit(Math.max(Math.abs(y0),Math.abs(y1))),ys=niceStep(y1-y0,Math.max(3,ph/40)),yd=decPl(ys/ysc);
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  for(let g=Math.ceil(y0/ys)*ys,i=0;g<=y1+ys*1e-6&&i<200;g+=ys,i++){const yy=Math.round(Y(g))+.5;if(yy<TP-1||yy>TP+ph+1)continue;const z=Math.abs(g)<ys*1e-6;ctx.strokeStyle=z?COL['--rule2']:COL['--grid'];ctx.beginPath();ctx.moveTo(LP,yy);ctx.lineTo(LP+pw,yy);ctx.stroke();ctx.fillText((z?0:g/ysc).toFixed(yd),LP-6,yy);}
+  ctx.textAlign='right';ctx.textBaseline='bottom';ctx.fillText(`time (${tun})`,LP+pw,H-1);
+  ctx.save();ctx.translate(13,TP+ph/2);ctx.rotate(-Math.PI/2);ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(`${yun}${c.unit}`,0,0);ctx.restore();
+  ctx.save();ctx.beginPath();ctx.rect(LP,TP,pw,ph);ctx.clip();
+  const vo=c.id==='vo'&&MET&&MET.valid&&SIM.done;
+  if(vo){const yh=Y(MET.hi),yl=Y(MET.lo);ctx.fillStyle='rgba(236,90,14,0.09)';ctx.fillRect(LP,yh,pw,yl-yh);
+    ctx.strokeStyle=COL['--or-d'];ctx.setLineDash([6,4]);ctx.beginPath();ctx.moveTo(LP,Y(MET.vss));ctx.lineTo(LP+pw,Y(MET.vss));ctx.stroke();ctx.setLineDash([]);}
+  if(c.id==='vds'&&SIM.kind==='sw'){const yr=Y(SIM.P.vdsmax);if(yr>TP&&yr<TP+ph){ctx.strokeStyle=COL['--warn'];ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(LP,yr);ctx.lineTo(LP+pw,yr);ctx.stroke();ctx.setLineDash([]);}}
+  for(let si_=ser.length-1;si_>=0;si_--){
+    const s=ser[si_],d=dec[si_];ctx.strokeStyle=s.col;ctx.lineWidth=s.w;ctx.setLineDash(s.dash||[]);ctx.lineJoin='round';ctx.beginPath();
+    if(d.raw){for(let i=d.i0;i<d.i1;i++){const xx=X(s.t[i]),yy=Y(s.y[i]);i===d.i0?ctx.moveTo(xx,yy):ctx.lineTo(xx,yy);}}
+    else{let st=false;for(let cc=0;cc<cols;cc++){if(d.fi[cc]<0)continue;const xx=LP+cc+.5,yf=Y(s.y[d.fi[cc]]);if(!st){ctx.moveTo(xx,yf);st=true;}else ctx.lineTo(xx,yf);ctx.lineTo(xx,Y(d.mn[cc]));ctx.lineTo(xx,Y(d.mx[cc]));ctx.lineTo(xx,Y(s.y[d.la[cc]]));}}
+    ctx.stroke();ctx.setLineDash([]);
+  }
+  if(vo){
+    if(Number.isFinite(MET.ts)&&MET.ts>0){const xx=X(MET.ts);ctx.strokeStyle=COL['--teal'];ctx.lineWidth=1.2;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(xx,TP);ctx.lineTo(xx,TP+ph);ctx.stroke();ctx.setLineDash([]);
+      ctx.fillStyle=COL['--teal'];ctx.beginPath();ctx.arc(xx,Y(MET.tsV),4,0,7);ctx.fill();}
+    for(const[tt,fr]of[[MET.t10,0.1],[MET.t90,0.9]])if(Number.isFinite(tt)){ctx.strokeStyle=COL['--ink2'];ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(X(tt),Y(fr*MET.vss),3.5,0,7);ctx.stroke();}
+    const px=X(MET.tpk),py=Y(MET.pk);ctx.fillStyle=COL['--or'];ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1.5;ctx.stroke();
+  }
+  ctx.restore();
+  if(vo){
+    const yv=Y(MET.vss);if(yv>TP+10&&yv<TP+ph-4)tag(ctx,LP+pw-4,yv-20,`Vss ${si(MET.vss,'V')}`,COL['--or-d'],'#fff','right');
+    const px=X(MET.tpk),py=Y(MET.pk);if(px>LP&&px<LP+pw&&py>TP-2&&py<TP+ph){const txt=`Peak ${si(MET.pk,'V')} at ${fT(MET.tpk)}`;ctx.font='600 11px Archivo, system-ui, sans-serif';const w=ctx.measureText(txt).width+10;const right=px+10+w<LP+pw;tag(ctx,right?px+9:px-9,Math.max(TP+1,py-8),txt,COL['--or'],'#fff',right?'left':'right');}
+    if(Number.isFinite(MET.ts)&&MET.ts>0){const xx=X(MET.ts);if(xx>LP&&xx<LP+pw){const txt=`Settled ${fT(MET.ts)}`;ctx.font='600 11px Archivo, system-ui, sans-serif';const w=ctx.measureText(txt).width+10;const right=xx+6+w<LP+pw;tag(ctx,right?xx+5:xx-5,TP+ph-22,txt,COL['--teal'],'#fff',right?'left':'right');}}
+  }
+  ctx.strokeStyle=COL['--rule2'];ctx.lineWidth=1;ctx.strokeRect(LP+.5,TP+.5,pw-1,ph-1);
+}
+const tAt=(c,px)=>c.x0+(px-LP)/c.pw*(c.x1-c.x0);
+function valAt(s,t){const n=s.n;if(n<1)return NaN;const i=lb(s.t,n,t);if(i<=0)return s.y[0];if(i>=n)return s.y[n-1];const ta=s.t[i-1],tb=s.t[i];return tb>ta?s.y[i-1]+(s.y[i]-s.y[i-1])*(t-ta)/(tb-ta):s.y[i];}
+function drawOv(c){
+  if(!c.W)return;const ctx=c.ov.getContext('2d');ctx.setTransform(c.dpr,0,0,c.dpr,0,0);ctx.clearRect(0,0,c.W,c.H);
+  if(!SIM||!c.X)return;const{X,Y,pw,ph}=c,R_=LP+pw,B_=TP+ph,ser=seriesOf(c);
+  ctx.save();ctx.beginPath();ctx.rect(LP,TP,pw,ph);ctx.clip();
+  if(PIN_T!=null&&!c.pin){const x=X(PIN_T);ctx.strokeStyle=COL['--or'];ctx.globalAlpha=.55;ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(x,TP);ctx.lineTo(x,B_);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;}
+  const hov=c.hover&&!c.drag&&c.hover.x>=LP&&c.hover.x<=R_&&c.hover.y>=TP&&c.hover.y<=B_;
+  if(hov){const x=c.hover.x;ctx.strokeStyle='rgba(31,28,24,.22)';ctx.beginPath();ctx.moveTo(x+.5,TP);ctx.lineTo(x+.5,B_);ctx.stroke();
+    const v=valAt(ser[0],tAt(c,x));ctx.fillStyle=ser[0].col;ctx.beginPath();ctx.arc(x,Y(v),3,0,7);ctx.fill();}
+  if(CUR.on){for(const[t,lab,col,dash]of[[CUR.t1,'C1',COL['--or'],[]],[CUR.t2,'C2',COL['--ink'],[5,3]]]){
+    const x=X(t);if(x<LP-1||x>R_+1)continue;ctx.strokeStyle=col;ctx.lineWidth=1.4;ctx.setLineDash(dash);ctx.beginPath();ctx.moveTo(x,TP);ctx.lineTo(x,B_);ctx.stroke();ctx.setLineDash([]);
+    const v=valAt(ser[0],t);ctx.fillStyle=col;ctx.beginPath();ctx.arc(x,Y(v),3.5,0,7);ctx.fill();
+    tag(ctx,x+4,TP+3,`${lab} ${si(v,c.unit)}`,col,'#fff','left');}}
+  if(c.pin){const x=X(c.pin.t),y=Y(c.pin.y);ctx.strokeStyle=COL['--or-d'];ctx.globalAlpha=.6;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x,TP);ctx.lineTo(x,B_);ctx.moveTo(LP,y);ctx.lineTo(R_,y);ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
+    ctx.fillStyle='#fff';ctx.strokeStyle=COL['--or-d'];ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,5,0,7);ctx.fill();ctx.stroke();
+    const l1=`${plain(c.pin.name)} = ${si(c.pin.y,c.unit,5)}`,l2=`t = ${fT(c.pin.t)}`;
+    ctx.font='600 11.5px Archivo, system-ui, sans-serif';const w=Math.max(ctx.measureText(l1).width,ctx.measureText(l2).width)+14,h=36;
+    let bx=x+10,by=y-h-8;if(bx+w>R_-2)bx=x-10-w;if(by<TP+2)by=y+10;if(by+h>B_)by=B_-h-2;
+    ctx.fillStyle=COL['--ink'];ctx.beginPath();if(ctx.roundRect)ctx.roundRect(bx,by,w,h,5);else ctx.rect(bx,by,w,h);ctx.fill();
+    ctx.fillStyle='#fff';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(l1,bx+7,by+11);ctx.fillStyle='#CFC9BF';ctx.font='11px Archivo, system-ui, sans-serif';ctx.fillText(l2,bx+7,by+26);}
+  ctx.restore();
+  if(hov){const t=tAt(c,c.hover.x);ctx.font='600 11px Archivo, system-ui, sans-serif';const txt=fT(t);const w=ctx.measureText(txt).width+10;tag(ctx,Math.min(R_-w,Math.max(LP,c.hover.x-w/2)),B_+3,txt,COL['--ink2'],'#fff','left');}
+}
+function updateReadout(c){
+  const el=$('ro-'+c.id);if(!el)return;if(!SIM||!c.X){el.innerHTML='';return;}
+  const s=seriesOf(c)[0];
+  if(CUR.on){const v1=valAt(s,CUR.t1),v2=valAt(s,CUR.t2);el.innerHTML=`<span>C1 <b>${si(v1,c.unit)}</b></span><span>C2 <b>${si(v2,c.unit)}</b></span><span>Δ <b>${si(v2-v1,c.unit)}</b></span>`;}
+  else if(c.pin)el.innerHTML=`<span>${nm(c.pin.name)} <b>${si(c.pin.y,c.unit,5)}</b></span><span>t <b>${fT(c.pin.t)}</b></span>`;
+  else el.innerHTML='';
+}
+let pend=new Set(),pendOv=new Set(),raf=0;
+function flush(){raf=0;const a=[...pend],b=[...pendOv];pend.clear();pendOv.clear();a.forEach(c=>{drawBase(c);drawOv(c);});b.forEach(c=>{if(!a.includes(c))drawOv(c);});}
+function reqDraw(list){list.forEach(c=>pend.add(c));if(!raf)raf=requestAnimationFrame(flush);}
+function reqOv(list){list.forEach(c=>pendOv.add(c));if(!raf)raf=requestAnimationFrame(flush);}
+function drawAll(){CHARTS.forEach(c=>{drawBase(c);drawOv(c);updateReadout(c);});}
+function fullSpan(){return SIM?Math.max(SIM.P.dur,SIM.B.t[SIM.B.n-1]||0):1;}
+function setX(c,a,b){
+  const full=fullSpan();let span=b-a;const minS=Math.max(2e-9,full*2e-6);
+  if(span<minS){const m=(a+b)/2;a=m-minS/2;b=m+minS/2;span=minS;}
+  if(span>full*1.1){const m=(a+b)/2;span=full*1.1;a=m-span/2;b=m+span/2;}
+  if(a<-0.05*full){b+=-0.05*full-a;a=-0.05*full;}if(b>1.05*full){a-=b-1.05*full;b=1.05*full;}
+  const tg=LINK?CHARTS:[c];tg.forEach(q=>{q.x0=a;q.x1=b;});VIEWFIT=false;reqDraw(tg);
+}
+function fitAll(keepPins,dur){const tE=dur||fullSpan();CHARTS.forEach(c=>{c.x0=0;c.x1=tE;c.yAuto=true;if(!keepPins)c.pin=null;});if(!keepPins)PIN_T=null;VIEWFIT=true;}
+function pinAt(c,px,py){
+  const ser=seriesOf(c);if(!ser.length)return;let best=null;
+  const tL=tAt(c,px-6),tR=tAt(c,px+6);
+  ser.forEach(s=>{let a=lb(s.t,s.n,tL),b=Math.min(s.n,lb(s.t,s.n,tR)+1);if(a>0)a--;const step=Math.max(1,Math.floor((b-a)/4000));
+    for(let i=a;i<b;i+=step){const dx=c.X(s.t[i])-px,dy=c.Y(s.y[i])-py,d=dx*dx+dy*dy;if(d<=49&&(!best||d<best.d))best={d,s,i,t:s.t[i],y:s.y[i],exact:true};}});
+  if(!best){ser.forEach(s=>{const t=tAt(c,px),v=valAt(s,t),dy=c.Y(v)-py,d=dy*dy+60;if(!best||d<best.d)best={d,s,i:Math.min(s.n-1,lb(s.t,s.n,t)),t,y:v};});}
+  c.pin={t:best.t,y:best.y,name:best.s.name};
+  if(best.s.main){PIN_T=best.t;setPhase(SIM.B.md[Math.min(SIM.B.n-1,best.i)],best.t);}
+  updateReadout(c);reqOv(CHARTS);
+}
+function wireChart(c){
+  const ov=c.ov;let drag=null;
+  const pos=e=>{const r=ov.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};};
+  ov.addEventListener('pointerdown',e=>{
+    if(!SIM||!c.X||(e.button!==undefined&&e.button!==0))return;const p=pos(e);ov.setPointerCapture(e.pointerId);
+    let mode='pan';if(CUR.on){const d1=Math.abs(c.X(CUR.t1)-p.x),d2=Math.abs(c.X(CUR.t2)-p.x);if(Math.min(d1,d2)<10)mode=d1<=d2?'c1':'c2';}
+    drag={mode,sx:e.clientX,sy:e.clientY,x0:c.x0,x1:c.x1,y0:c.y0,y1:c.y1,moved:false,type:e.pointerType,ypan:false};c.drag=true;
+    ov.style.cursor=mode==='pan'?'grabbing':'ew-resize';
+  });
+  ov.addEventListener('pointermove',e=>{
+    const p=pos(e);
+    if(!drag){c.hover=p;if(CUR.on&&c.X){const d=Math.min(Math.abs(c.X(CUR.t1)-p.x),Math.abs(c.X(CUR.t2)-p.x));ov.style.cursor=d<10?'ew-resize':'crosshair';}reqOv([c]);return;}
+    const dx=e.clientX-drag.sx,dy=e.clientY-drag.sy;if(!drag.moved&&Math.hypot(dx,dy)>3)drag.moved=true;if(!drag.moved)return;
+    if(drag.mode!=='pan'){const t=Math.max(0,Math.min(SIM.B.t[SIM.B.n-1],tAt(c,p.x)));CUR[drag.mode==='c1'?'t1':'t2']=t;reqOv(CHARTS);updateCurBar();CHARTS.forEach(updateReadout);return;}
+    const sh=-dx/c.pw*(drag.x1-drag.x0);
+    if(drag.type==='mouse'&&(drag.ypan||!c.yAuto&&Math.abs(dy)>2||Math.abs(dy)>14)){drag.ypan=true;c.yAuto=false;const vs=dy/c.ph*(drag.y1-drag.y0);c.y0=drag.y0+vs;c.y1=drag.y1+vs;}
+    setX(c,drag.x0+sh,drag.x1+sh);
+  });
+  const end=e=>{if(!drag)return;const p=pos(e);if(!drag.moved&&drag.mode==='pan')pinAt(c,p.x,p.y);drag=null;c.drag=false;ov.style.cursor='crosshair';reqOv([c]);};
+  ov.addEventListener('pointerup',end);
+  ov.addEventListener('pointercancel',()=>{drag=null;c.drag=false;});
+  ov.addEventListener('pointerleave',()=>{if(!drag){c.hover=null;reqOv([c]);}});
+  ov.addEventListener('wheel',e=>{
+    if(!SIM||!c.X)return;e.preventDefault();const p=pos(e),f=e.deltaY>0?1.25:0.8;
+    const mx=Math.max(0,Math.min(1,(p.x-LP)/c.pw)),my=Math.max(0,Math.min(1,(p.y-TP)/c.ph)),cx=c.x0+mx*(c.x1-c.x0);
+    if(!e.shiftKey){const cy=c.y1-my*(c.y1-c.y0);c.y0=cy-(cy-c.y0)*f;c.y1=cy+(c.y1-cy)*f;c.yAuto=false;}
+    setX(c,cx-(cx-c.x0)*f,cx+(c.x1-cx)*f);
+  },{passive:false});
+  ov.addEventListener('dblclick',()=>{c.pin=null;PIN_T=null;if(LINK){fitAll(false);reqDraw(CHARTS);}else{c.x0=0;c.x1=fullSpan();c.yAuto=true;reqDraw([c]);}CHARTS.forEach(updateReadout);});
+  ov.addEventListener('keydown',e=>{if(!SIM)return;const s=c.x1-c.x0,m=(c.x0+c.x1)/2;let h=true;
+    if(e.key==='ArrowLeft')setX(c,c.x0-s*.1,c.x1-s*.1);else if(e.key==='ArrowRight')setX(c,c.x0+s*.1,c.x1+s*.1);
+    else if(e.key==='+'||e.key==='=')setX(c,m-s*.4,m+s*.4);else if(e.key==='-')setX(c,m-s*.625,m+s*.625);
+    else if(e.key==='0'){fitAll(true);reqDraw(CHARTS);}else h=false;if(h)e.preventDefault();});
+}
+function updateCurBar(){
+  const b=$('curBar');if(!CUR.on||!SIM){b.hidden=true;return;}b.hidden=false;
+  const dt=CUR.t2-CUR.t1;
+  b.innerHTML=`<span>C1 <b>${fT(CUR.t1)}</b></span><span>C2 <b>${fT(CUR.t2)}</b></span><span>Δt <b>${fT(dt)}</b></span><span>1/Δt <b>${dt?si(1/Math.abs(dt),'Hz'):'—'}</b></span><button type="button" id="curCenter">Bring cursors into view</button>`;
+  $('curCenter').onclick=centerCursors;
+}
+function centerCursors(){const c=CHARTS[0],s=c.x1-c.x0,tE=SIM.B.t[SIM.B.n-1];CUR.t1=Math.max(0,Math.min(tE,c.x0+s*.35));CUR.t2=Math.max(0,Math.min(tE,c.x0+s*.65));updateCurBar();CHARTS.forEach(updateReadout);reqOv(CHARTS);}
+
+/* ---------- schematic ---------- */
+const PHASES=[
+ ['on','Q<sub>1</sub> is on: V<sub>in</sub> magnetizes L<sub>m</sub> through L<sub>k</sub>. D<sub>o</sub> is reverse-biased, so C<sub>o</sub> alone supplies the load.'],
+ ['com','Turn-on commutation: L<sub>k</sub> limits how fast primary current rises while D<sub>o</sub> is still carrying the secondary current.'],
+ ['clamp','Q<sub>1</sub> is off, leakage reset: L<sub>k</sub> current flows through D<sub>cl</sub> into the clamp while magnetizing energy starts moving to the secondary.'],
+ ['xfer','Q<sub>1</sub> is off, energy transfer: energy stored in L<sub>m</sub> flows through D<sub>o</sub> into C<sub>o</sub> and the load.'],
+ ['dcm','Discontinuous interval: magnetizing current has reached zero. L<sub>m</sub> rings with C<sub>oss</sub> and C<sub>o</sub> supplies the load.'],
+ ['avg','The averaged model replaces the switching intervals with their average, so there is no single conduction path to show. Switch to the switching model to see one.']];
+function resetPhase(){$('schem').dataset.phase='';$('phaseLine').textContent='Click a point on any waveform below to highlight the conduction path at that instant.';}
+function setPhase(md,t){const p=PHASES[md]||PHASES[5];$('schem').dataset.phase=p[0];$('phaseLine').innerHTML=`<b>At t = ${fT(t)}.</b> ${p[1]}`;}
+const L=(a,b)=>[a,b];
+const COMPS={
+ vin:{name:'Input source V<sub>in</sub>',desc:'DC supply referenced to the primary ground. It only delivers current while Q<sub>1</sub> conducts.',params:['vin'],live:(M,P)=>[L('Average input current',si(M.st.ids.avg,'A')),L('Input power',si(M.pin,'W'))]},
+ gate:{name:'Gate driver and PWM',desc:'Switches Q<sub>1</sub> at a fixed frequency and duty cycle. There is no feedback loop, so this is the open-loop response.',params:['fs','D','vgs'],live:(M,P)=>[L('Switching period',si(1/P.fs,'s')),L('On time',si(P.D/P.fs,'s')),L('Off time',si((1-P.D)/P.fs,'s'))]},
+ q:{name:'MOSFET Q<sub>1</sub>',desc:'Low-side primary switch. When off it must block V<sub>in</sub> plus the clamp voltage.',params:['rds','coss','vdsmax'],live:(M,P)=>[L('Peak drain–source voltage',si(M.st.vds.max,'V')),L('Share of rating',pc(M.st.vds.max/P.vdsmax*100,0)),L('Peak drain current',si(M.st.ids.max,'A')),L('RMS drain current',si(M.st.ids.rms,'A')),L('Conduction loss',si(M.st.ids.rms**2*P.rds,'W'))]},
+ lk:{name:'Leakage inductance L<sub>k</sub>',desc:'Primary flux that does not link the secondary. Its energy cannot reach the output, so the clamp absorbs it every cycle.',params:['Lk'],live:(M,P)=>[L('Peak current',si(M.st.ip.max,'A')),L('Energy per cycle, ½L<sub>k</sub>I<sub>pk</sub>²',si(.5*P.Lk*M.st.ip.max**2,'J')),L('That energy at f<sub>s</sub>',si(.5*P.Lk*M.st.ip.max**2*P.fs,'W'))]},
+ lm:{name:'Magnetizing inductance L<sub>m</sub>',desc:'Stores energy while Q<sub>1</sub> is on and releases it to the secondary while Q<sub>1</sub> is off. It sets the current ripple and the CCM/DCM boundary.',params:['Lm'],live:(M,P)=>[L('Peak i<sub>Lm</sub>',si(M.st.im.max,'A')),L('Minimum i<sub>Lm</sub>',si(M.st.im.min,'A')),L('Average i<sub>Lm</sub>',si(M.st.im.avg,'A')),L('Ripple, peak-to-peak',si(M.st.im.max-M.st.im.min,'A')),L('Energy at peak',si(.5*P.Lm*M.st.im.max**2,'J'))]},
+ xf:{name:'Transformer T<sub>1</sub>',desc:'A coupled inductor. The dots sit on opposite ends, so the secondary conducts only while Q<sub>1</sub> is off.',params:['n','Lm','Lk'],live:(M,P)=>[L('Turns ratio N<sub>p</sub>:N<sub>s</sub>',`${P.n} : 1`),L('Reflected voltage n(V<sub>o</sub> + V<sub>F</sub>)',si(P.n*(M.vss+P.vf),'V')),L('Ideal CCM output',si(P.D*P.vin/((1-P.D)*P.n),'V'))]},
+ ccl:{name:'Clamp capacitor C<sub>cl</sub>',desc:'Absorbs the leakage energy at turn-off and holds the clamp voltage roughly constant across the cycle.',params:['ccl'],live:(M,P)=>[L('Clamp voltage ripple',si(M.st.vcl.max-M.st.vcl.min,'V')),L('Time constant R<sub>cl</sub>C<sub>cl</sub>',si(P.rcl*P.ccl,'s'))]},
+ rcl:{name:'Clamp resistor R<sub>cl</sub>',desc:'Burns off the energy the clamp collects. A smaller value lowers the clamp voltage but dissipates more power.',params:['rcl'],live:(M,P)=>[L('Average clamp voltage',si(M.st.vcl.avg,'V')),L('Dissipation V<sub>cl</sub>²/R<sub>cl</sub>',si(M.st.vcl.avg**2/P.rcl,'W'))]},
+ dcl:{name:'Clamp diode D<sub>cl</sub>',desc:'Conducts only when the drain rises above V<sub>in</sub> + V<sub>cl</sub>, steering leakage current into the clamp capacitor.',params:[],live:(M,P)=>[L('Clamp voltage',si(M.st.vcl.avg,'V')),L('Drain voltage while clamping',si(P.vin+M.st.vcl.max,'V'))]},
+ dout:{name:'Output diode D<sub>o</sub>',desc:'Blocks during the on time and conducts the transferred energy during the off time.',params:['vf'],live:(M,P)=>[L('Peak current',si(M.st.id.max,'A')),L('Average current',si(M.st.id.avg,'A')),L('Reverse voltage V<sub>o</sub> + V<sub>in</sub>/n',si(M.vss+P.vin/P.n,'V')),L('Conduction loss',si(P.vf*M.st.id.avg,'W'))]},
+ co:{name:'Output capacitor C<sub>o</sub>',desc:'Holds the output up while the diode is off and absorbs the pulsed diode current. Its ESR adds a step to the ripple.',params:['C','esr'],live:(M,P)=>[L('Output ripple, peak-to-peak',si(M.rip,'V')),L('RMS ripple current',si(M.st.ic.rms,'A')),L('ESR loss',si(M.st.ic.rms**2*P.esr,'W'))]},
+ rl:{name:'Load resistor R<sub>L</sub>',desc:'Draws the output current and provides the damping term L<sub>m</sub>/R in eq. 2.1. A lighter load (larger R<sub>L</sub>) pushes the converter toward DCM.',params:['R'],live:(M,P)=>[L('Output current',si(M.io,'A')),L('Output power',si(M.pout,'W'))]},
+ out:{name:'Output port',desc:'Isolated output, referenced to the secondary ground.',params:['R'],live:(M,P)=>[L('Output voltage',si(M.vss,'V')),L('Output current',si(M.io,'A')),L('Ripple',si(M.rip,'V')),L('Efficiency',pc(M.eff*100,1))]},
+};
+function paramRows(keys){return keys.map(k=>{const p=PI[k];return `<tr><td>${p.label} <i>${p.sym}</i></td><td>${+(+PV[k]).toPrecision(6)} ${p.unit}</td></tr>`;}).join('');}
+function liveRows(key){if(!MET||!MET.valid||!SIM)return null;const rows=COMPS[key].live(MET,SIM.P);return rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');}
+function showTip(key,e){
+  const C=COMPS[key],tip=$('tip'),lr=liveRows(key);
+  tip.innerHTML=`<h4>${C.name}</h4><p>${C.desc}</p><table>${paramRows(C.params)}${lr?lr.replace('<tr>','<tr class="sep">'):''}</table><div class="f">${C.params.length?'Click to edit':'Click for details'}</div>`;
+  tip.classList.add('show');moveTip(e);
+}
+function moveTip(e){const tip=$('tip'),wr=$('schemWrap').getBoundingClientRect();let x=e.clientX-wr.left+16,y=e.clientY-wr.top+16;const w=tip.offsetWidth,h=tip.offsetHeight;if(x+w>wr.width-4)x=e.clientX-wr.left-w-16;if(x<4)x=4;if(y+h>wr.height+120)y=e.clientY-wr.top-h-12;tip.style.transform='none';tip.style.left=x+'px';tip.style.top=y+'px';}
+function hideTip(){$('tip').classList.remove('show');}
+let POPKEY=null;
+function openPop(key,ev,g){
+  const C=COMPS[key],pop=$('pop');POPKEY=key;
+  document.querySelectorAll('#schem .comp').forEach(x=>x.classList.toggle('sel',x.dataset.c===key));
+  const fields=C.params.map(k=>{const p=PI[k];return `<label class="fld"><span class="fl">${p.label} <var>${p.sym}</var></span><span class="inp"><input type="number" id="pp-${k}" data-k="${k}" value="${PV[k]}" min="${p.min}" max="${p.max}" step="${p.step}" inputmode="decimal"><em>${p.unit}</em></span></label>`;}).join('');
+  pop.innerHTML=`<div class="pop-h"><h4>${C.name}</h4><button class="x" type="button" data-close aria-label="Close">×</button></div><p>${C.desc}</p>${C.params.length?`<div class="fields">${fields}</div>`:'<p class="muted">This part has no adjustable value in the model.</p>'}<div class="pop-live" id="popLive"></div>`;
+  refreshPop();pop.classList.add('show');
+  const wr=$('schemWrap').getBoundingClientRect();let ax,ay;
+  if(ev&&ev.clientX){ax=ev.clientX-wr.left;ay=ev.clientY-wr.top;}else{const r=g.getBoundingClientRect();ax=r.right-wr.left;ay=r.top-wr.top;}
+  const w=pop.offsetWidth,h=pop.offsetHeight;let x=ax+14;if(x+w>wr.width-8)x=ax-w-14;if(x<8)x=Math.max(8,(wr.width-w)/2);
+  let y=Math.max(8,Math.min(ay-30,wr.height-h-8));if(y<8)y=8;pop.style.left=x+'px';pop.style.top=y+'px';
+  const first=pop.querySelector('input');if(first)first.focus({preventScroll:true});
+}
+function refreshPop(){if(!POPKEY)return;const el=$('popLive');if(!el)return;const lr=liveRows(POPKEY);el.innerHTML=lr?`<table>${lr}</table>`:'<span class="muted">Operating values appear when a run completes.</span>';}
+function closePop(){if(!POPKEY)return;POPKEY=null;$('pop').classList.remove('show');document.querySelectorAll('#schem .comp.sel').forEach(x=>x.classList.remove('sel'));}
+function wireSchematic(){
+  document.querySelectorAll('#schem .comp').forEach(g=>{
+    const key=g.dataset.c;g.setAttribute('tabindex','0');g.setAttribute('role','button');g.setAttribute('aria-label',COMPS[key].name.replace(/<[^>]+>/g,'')+', show and edit values');
+    g.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showTip(key,e);});
+    g.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')moveTip(e);});
+    g.addEventListener('pointerleave',hideTip);
+    g.addEventListener('click',e=>{hideTip();openPop(key,e,g);});
+    g.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openPop(key,null,g);}});
+  });
+  $('pop').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=parseFloat(e.target.value);if(Number.isFinite(v))setParam(k,v,e.target);});
+  $('pop').addEventListener('click',e=>{if(e.target.closest('[data-close]'))closePop();});
+  document.addEventListener('pointerdown',e=>{if(POPKEY&&!e.target.closest('#pop')&&!e.target.closest('#schem .comp'))closePop();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop();});
+}
+function updateDiagram(){
+  const s=(id,v)=>{const el=$(id);if(el)el.textContent=v;};
+  s('dg-vin',sv(PV.vin,'V'));s('dg-ccl',sv(PV.ccl*1e-9,'F'));s('dg-rcl',sv(PV.rcl*1e3,'Ω'));s('dg-lk',sv(PV.Lk*1e-6,'H'));s('dg-lm',sv(PV.Lm*1e-6,'H'));
+  s('dg-n',`${PV.n} : 1`);s('dg-gate',`${sv(PV.fs*1e3,'Hz')}, D ${+(+PV.D).toFixed(3)}`);s('dg-q',sv(PV.rds*1e-3,'Ω'));
+  $('dg-vf').innerHTML=`V<tspan baseline-shift="sub" font-size="8">F</tspan> ${sv(PV.vf,'V')}`;
+  s('dg-co',sv(PV.C*1e-6,'F'));s('dg-esr',sv(PV.esr*1e-3,'Ω'));s('dg-rl',sv(PV.R,'Ω'));
+  const ok=MET&&MET.valid&&SIM;
+  s('dg-vo',ok?si(MET.vss,'V'):'—');s('dg-io',ok?`Io ${si(MET.io,'A')}`:'—');
+  const sw=ok&&SIM.kind==='sw';
+  $('dg-vcl').innerHTML=`V<tspan baseline-shift="sub" font-size="8">cl</tspan> ${sw?si(MET.st.vcl.avg,'V'):'—'}`;
+  s('dg-vdspk',sw?`Peak vDS ${si(MET.st.vds.max,'V')}`:'');
+}
+
+/* ---------- controls ---------- */
+function wireControls(){
+  $('btnStart').onclick=startAnim;
+  $('btnStop').onclick=()=>stopAnim(false);
+  $('btnReset').onclick=()=>{
+    stopAnim(true);PAUSED=false;PARAMS.forEach(p=>{PV[p.k]=p.def;for(const pre of['in-','rg-','pp-']){const el=$(pre+p.k);if(el)el.value=p.def;}});
+    BAND=0.02;$('band').value='0.02';setModel('sw',true);CUR.on=false;LINK=true;OVERLAY=true;syncChips();closePop();
+    runFull(true);
+  };
+  $('btnTransient').onclick=()=>{
+    if(RUN)stopAnim(true);
+    if(PAUSED&&SIM&&!SIM.done){const t0=performance.now();SIM.runAll();lastMs=performance.now()-t0;finishSim(SIM,true);}
+    else runFull(true);
+    const mp=$('metricsPanel');mp.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+    mp.classList.remove('flash');void mp.offsetWidth;mp.classList.add('flash');
+  };
+  document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>setModel(b.dataset.model));
+  $('btnCursors').onclick=()=>{CUR.on=!CUR.on;if(CUR.on&&SIM){const c=CHARTS[0];if(CUR.t1===CUR.t2||!(CUR.t1>=c.x0&&CUR.t1<=c.x1&&CUR.t2>=c.x0&&CUR.t2<=c.x1))centerCursors();}syncChips();updateCurBar();CHARTS.forEach(updateReadout);reqOv(CHARTS);};
+  $('btnLink').onclick=()=>{LINK=!LINK;if(LINK){const c=CHARTS[0];CHARTS.forEach(q=>{q.x0=c.x0;q.x1=c.x1;});reqDraw(CHARTS);}syncChips();};
+  $('btnOverlay').onclick=()=>{OVERLAY=!OVERLAY;syncChips();updateLegends();reqDraw([CHARTS[0]]);};
+  $('btnFit').onclick=()=>{fitAll(true);reqDraw(CHARTS);};
+}
+function syncChips(){$('btnCursors').setAttribute('aria-pressed',CUR.on);$('btnLink').setAttribute('aria-pressed',LINK);$('btnOverlay').setAttribute('aria-pressed',OVERLAY);}
+function setModel(m,silent){
+  MODEL=m;document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-selected',b.dataset.model===m));
+  $('modeInfo').innerHTML=m==='sw'?'Every switching interval is resolved: on time, leakage reset into the clamp, energy transfer and the discontinuous ring.'
+    :'Eqs. 1.1 and 1.2 integrated with RK4. Lossless, CCM only: V<sub>F</sub>, L<sub>k</sub>, the clamp and switching ripple are ignored.';
+  updateLegends();$('schem').dataset.phase='';
+  if(!silent)runFull(true);
+}
+
+
+/* ---------- design from specifications ---------- */
+const STD_V=[30,40,60,80,100,150,200,250,300,400,500,600,650,700,800,900,1000,1200,1500,1700];
+const r3=v=>+(+v).toPrecision(3);
+function normSettle(z,b){
+  let f;
+  if(z<1){const wd=Math.sqrt(1-z*z),c=z/wd;f=t=>1-Math.exp(-z*t)*(Math.cos(wd*t)+c*Math.sin(wd*t));}
+  else if(Math.abs(z-1)<1e-6)f=t=>1-(1+t)*Math.exp(-t);
+  else{const r=Math.sqrt(z*z-1),s1=-(z-r),s2=-(z+r);f=t=>1+(s2*Math.exp(s1*t)-s1*Math.exp(s2*t))/(s1-s2);}
+  const sig=z<1?z:z-Math.sqrt(z*z-1),H=16/sig,N=40000;let last=-1;
+  for(let i=0;i<=N;i++){const v=f(H*i/N);if(v<1-b||v>1+b)last=i;}
+  return H*(last+1)/N;
+}
+function designFlyback(S){
+  const vf=PV.vf,esr=PV.esr*1e-3,D=S.D;
+  const n=D*S.vin/((1-D)*(S.vo+vf)),a=(1-D)*n;
+  const osD=S.os*0.9,tsD=S.ts*0.96;const lnM=Math.log(Math.max(1e-4,osD/100));
+  let z=osD>0?-lnM/Math.sqrt(Math.PI**2+lnM*lnM):1;z=Math.min(1,Math.max(0.05,z));
+  const tn=normSettle(z,BAND),wn=tn/tsD,C=1/(2*S.R*z*wn),LmZ=a*a/(wn*wn*C);
+  const io=S.vo/S.R,imAvg=io/a,LmRip=S.vin*D/(S.fs*0.4*imAvg),Lm=Math.max(LmZ,LmRip);
+  const dIm=S.vin*D/(Lm*S.fs),ipk=imAvg+dIm/2,pout=S.vo*io;
+  const vr=n*(S.vo+vf),vcl=1.6*vr,kcl=vcl/(vcl-vr);
+  const Lk=Math.max(0.05e-6,Math.min(0.01*Lm,0.02*pout/(0.5*ipk*ipk*S.fs*kcl)));
+  const pcl=0.5*Lk*ipk*ipk*S.fs*kcl,rcl=vcl*vcl/pcl,ccl=10/(rcl*S.fs);
+  const vdsReq=1.25*(S.vin+vcl),vdsmax=STD_V.find(v=>v>=vdsReq)||Math.ceil(vdsReq/100)*100;
+  const durMax=0.97*Math.floor(MAXPTS/30)/S.fs,dur=Math.min(durMax,Math.max(3*S.ts,50/S.fs));
+  return{D,n,z,C,LmZ,LmRip,Lm,Lk,rcl,ccl,vdsmax,vcl,vr,dur,durLimited:dur<3*S.ts,io,imAvg,dIm,ipk,pout,ripple:io*D/(C*S.fs)+esr*n*ipk};
+}
+function putParam(k,v){const p=PI[k];v=Math.min(p.max,Math.max(p.min,v));PV[k]=v;for(const pre of['in-','rg-','pp-']){const el=$(pre+k);if(el)el.value=v;}}
+function readSpec(){
+  const g=id=>parseFloat($(id).value);
+  const S={vin:g('sp-vin'),vo:g('sp-vo'),R:g('sp-r'),ts:g('sp-ts')*1e-3,os:g('sp-os'),fs:g('sp-fs')*1e3,D:g('sp-d')};
+  if(!(S.vin>0&&S.vo>0&&S.R>0&&S.ts>0&&S.fs>0))return{err:'Enter positive values for input voltage, output voltage, load, settling time and frequency.'};
+  if(!(S.os>=0&&S.os<=80))return{err:'Maximum overshoot must be between 0 and 80 %.'};
+  if(!(S.D>=0.05&&S.D<=0.85))return{err:'Starting duty cycle must be between 0.05 and 0.85.'};
+  if(S.ts*S.fs<20)return{err:`A settling time of ${fT(S.ts)} is only ${(S.ts*S.fs).toFixed(0)} switching periods. Allow at least 20 periods, or raise the switching frequency.`};
+  return S;
+}
+function runDesign(){
+  const S=readSpec();if(S.err){$('designOut').innerHTML=`<div class="dnotes"><p class="w">${S.err}</p></div>`;return;}
+  stopAnim(true);PAUSED=false;closePop();
+  $('btnDesign').disabled=true;$('btnDesign').textContent='Calculating…';setStatus('Calculating the design and verifying it by simulation…');
+  setTimeout(()=>{
+    try{
+      const d=designFlyback(S);
+      const set={vin:S.vin,fs:S.fs/1e3,D:d.D,n:r3(d.n),Lm:r3(d.Lm*1e6),Lk:r3(d.Lk*1e6),C:r3(d.C*1e6),R:S.R,rcl:r3(d.rcl/1e3),ccl:r3(d.ccl*1e9),vdsmax:d.vdsmax,dur:r3(d.dur*1e3)};
+      for(const k in set)putParam(k,set[k]);
+      // trim the duty cycle with the switching model so losses and VF are accounted for
+      let D=PV.D,conv=false,iters=0;
+      for(;iters<7;iters++){
+        PV.D=D;const s=makeSim(getP(),'sw');if(s.error)break;s.runAll();
+        const m=computeMetrics(s,BAND);if(!m.valid)break;
+        if(Math.abs(S.vo-m.vss)/S.vo<0.002){conv=true;break;}
+        const sens=S.vin/(PV.n*(1-D)**2);D=Math.min(0.9,Math.max(0.03,D+(S.vo-m.vss)/sens));
+      }
+      putParam('D',+D.toFixed(4));
+      runFull(true);
+      renderDesign(S,d,conv,iters);
+    }catch(e){$('designOut').innerHTML=`<div class="dnotes"><p class="w">The design could not be completed: ${e.message}</p></div>`;}
+    $('btnDesign').disabled=false;$('btnDesign').textContent='Calculate design';
+  },30);
+}
+function renderDesign(S,d,conv,iters){
+  const M=MET,A=ANA,P=SIM.P,sw=SIM.kind==='sw';
+  const rows=[
+    ['Duty cycle D',`${P.D}`,conv?`trimmed from ${d.D} in ${iters} simulation${iters===1?'':'s'}`:`started at ${d.D}`],
+    ['Turns ratio N<sub>p</sub>/N<sub>s</sub>',`${P.n} : 1`,'D V<sub>in</sub> / ((1 − D)(V<sub>o</sub> + V<sub>F</sub>))'],
+    ['Magnetizing inductance L<sub>m</sub>',si(P.Lm,'H'),d.LmZ>=d.LmRip?'set by the overshoot limit (ζ)':'set by 40 % current ripple'],
+    ['Output capacitance C<sub>o</sub>',si(P.C,'F'),'set by the settling time'],
+    ['Leakage inductance L<sub>k</sub>',si(P.Lk,'H'),'assumed: ≤ 1 % of L<sub>m</sub>, clamp loss ≤ 2 % of P<sub>o</sub>'],
+    ['Clamp R<sub>cl</sub> and C<sub>cl</sub>',`${si(P.rcl,'Ω')}, ${si(P.ccl,'F')}`,`for V<sub>cl</sub> ≈ ${si(d.vcl,'V')} (1.6 × reflected)`],
+    ['MOSFET rating V<sub>DS,max</sub>',si(P.vdsmax,'V'),'next standard rating above 1.25 (V<sub>in</sub> + V<sub>cl</sub>)'],
+    ['Simulated time',si(P.dur,'s'),d.durLimited?'capped by the cycle limit':'3 × settling target'],
+  ];
+  const ok=(v,lim,le=true)=>Number.isFinite(v)?((le?v<=lim*1.02:v>=lim*0.98)?'pass':'fail'):'fail';
+  const vErr=M.vss/S.vo-1;
+  const cmp=`<table class="cmp"><thead><tr><th></th><th>Target</th><th>Eq. 9.1</th><th>${sw?'Switching sim':'Averaged sim'}</th></tr></thead><tbody>
+    <tr><td>Output voltage</td><td>${si(S.vo,'V')}</td><td>${si(A.Vinf,'V')}</td><td class="${Math.abs(vErr)<0.005?'pass':'fail'}">${si(M.vss,'V')}</td></tr>
+    <tr><td>Settling time, ±${(BAND*100).toFixed(0)} %</td><td>≤ ${si(S.ts,'s')}</td><td>${Number.isFinite(A.ts)?si(A.ts,'s'):'—'}</td><td class="${ok(M.ts,S.ts)}">${Number.isFinite(M.ts)?si(M.ts,'s'):'not settled'}</td></tr>
+    <tr><td>Peak overshoot</td><td>≤ ${pc(S.os,0)}</td><td>${pc(A.Mp,1)}</td><td class="${Math.max(0,M.osP)<=S.os+0.5?'pass':'fail'}">${pc(Math.max(0,M.osP),1)}</td></tr>
+    <tr><td>Ripple, peak-to-peak</td><td>—</td><td>${si(d.ripple,'V')} est.</td><td>${sw?si(M.rip,'V'):'n/a'}</td></tr>
+    <tr><td>Conduction mode</td><td>CCM</td><td>${A.dcmPred?'DCM':'CCM'}</td><td class="${sw&&M.dcm?'fail':'pass'}">${sw?(M.dcm?'DCM':'CCM'):'—'}</td></tr>
+  </tbody></table>`;
+  const notes=[`<p>How it was calculated: the overshoot limit (with a 10 % margin) fixes the damping ratio ζ = ${d.z.toPrecision(3)}; the settling time then fixes ζω<sub>n</sub> = 1/(2R<sub>L</sub>C<sub>o</sub>), which gives C<sub>o</sub>; eq. 2.1 then gives the L<sub>m</sub> that produces that ζ. The values are now in the controls, so you can change any of them and every waveform updates.</p>`];
+  const ratio=d.LmZ/d.LmRip;
+  if(ratio>5)notes.push(`<p class="w">Meeting a ${pc(S.os,0)} overshoot limit open loop needs L<sub>m</sub> = ${si(d.LmZ,'H')}, ${ratio.toFixed(0)} times what the current ripple alone requires. A flyback has very little natural damping; real designs get it from the feedback loop. Allow more overshoot for a smaller, more practical L<sub>m</sub>.</p>`);
+  if(Number.isFinite(M.ts)&&M.ts<S.ts*0.6)notes.push(`<p>The switching simulation settles faster than the lossless model because R<sub>DS(on)</sub>, ESR, V<sub>F</sub> and the clamp all add damping. You could enlarge C<sub>o</sub> to cut ripple and still meet the settling target.</p>`);
+  if(!Number.isFinite(M.ts)||M.ts>S.ts*1.02)notes.push(`<p class="w">The simulated settling time misses the target. Try a smaller C<sub>o</sub>, a larger overshoot allowance, or a higher switching frequency.</p>`);
+  if(!conv)notes.push(`<p class="w">The duty-cycle trim did not converge to within 0.2 % of the target voltage; check that the target is reachable with these losses.</p>`);
+  if(d.durLimited)notes.push(`<p class="w">The simulated time was capped at ${si(d.dur,'s')} by the ${Math.floor(MAXPTS/30).toLocaleString()}-cycle limit, so it is shorter than three settling times.</p>`);
+  if(sw&&M.vdsAll>P.vdsmax)notes.push(`<p>The drain briefly reaches ${si(M.vdsAll,'V')} during start-up, above the steady-state stress, because the clamp starts discharged. A soft-start would remove this.</p>`);
+  $('designOut').innerHTML=`<div><h3 class="h3">Calculated values</h3><table class="cmp"><tbody>${rows.map(([a,b,c])=>`<tr><td>${a}<br><small style="color:var(--muted);font-weight:400">${c}</small></td><td>${b}</td></tr>`).join('')}</tbody></table></div><div><h3 class="h3">Check against your targets</h3>${cmp}</div><div class="dnotes">${notes.join('')}</div>`;
+}
+
+/* ---------- init ---------- */
+function init(){
+  loadColors();buildSide();buildCharts();wireSchematic();wireControls();updateDiagram();
+  $('btnDesign').onclick=runDesign;document.querySelectorAll('.spec input').forEach(i=>i.addEventListener('keydown',e=>{if(e.key==='Enter')runDesign();}));
+  new ResizeObserver(()=>reqDraw(CHARTS)).observe($('charts'));
+  runFull(true);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>reqDraw(CHARTS));
+}
+init();
+
+</script>
+</body>
+</html>

@@ -1,0 +1,863 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buck Converter Analyzer · Pro</title>
+<style>
+:root{
+  --bg:#060c1a;--s1:rgba(9,17,38,0.85);--s2:rgba(13,24,52,0.9);
+  --border:rgba(60,120,220,0.18);--border-hi:rgba(79,158,255,0.4);
+  --txt:#d8e8ff;--muted:#4e6888;--muted2:#7a98c0;
+  --blue:#4f9eff;--cyan:#00d4d8;--green:#00e5a0;--orange:#ff9f43;--purple:#a259ff;--red:#ff5f7e;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);background-image:
+  radial-gradient(ellipse 80% 60% at 15% 10%,rgba(79,158,255,0.06) 0%,transparent 60%),
+  radial-gradient(ellipse 60% 50% at 85% 85%,rgba(0,212,216,0.04) 0%,transparent 55%);
+  color:var(--txt);font:15px/1.6 system-ui,-apple-system,'Segoe UI',sans-serif;min-height:100vh}
+
+/* ── WRAP & LAYOUT ── */
+.wrap{max-width:1520px;margin:auto;padding:28px 22px}
+.layout{display:grid;grid-template-columns:400px 1fr;gap:18px;align-items:start;margin-top:18px}
+.stack{display:grid;gap:16px}
+
+/* ── HEADER ── */
+.hero{padding:4px 0 18px}
+.eyebrow{font-size:11px;letter-spacing:.18em;font-weight:700;color:var(--cyan);text-transform:uppercase}
+.hero h1{font-size:clamp(28px,3.5vw,44px);font-weight:800;margin:6px 0 8px;
+  background:linear-gradient(100deg,#c0dcff 0%,#4f9eff 45%,#00d4d8 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1.15}
+.hero p{color:var(--muted2);font-size:14px;max-width:900px;line-height:1.65}
+
+/* ── PANEL ── */
+.panel{background:var(--s1);border:1px solid var(--border);border-radius:16px;padding:20px;
+  box-shadow:0 0 0 1px rgba(0,0,0,0.3),0 20px 60px rgba(0,0,0,0.5),inset 0 1px 0 rgba(255,255,255,0.04);
+  backdrop-filter:blur(12px)}
+.panel-title{display:flex;align-items:center;gap:10px;margin-bottom:4px}
+.badge{background:linear-gradient(135deg,rgba(79,158,255,0.25),rgba(0,212,216,0.15));
+  color:#a0d0ff;border:1px solid rgba(79,158,255,0.3);border-radius:8px;
+  padding:2px 9px;font-weight:800;font-size:11px;letter-spacing:.05em}
+.panel h2{font-size:16px;font-weight:700;color:#c8deff}
+.sub{font-size:12px;color:var(--muted);margin:3px 0 16px}
+
+/* ── FIELDS ── */
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.field label{display:block;color:#7a98c0;font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.field input,.field select{
+  width:100%;background:rgba(5,10,25,0.8);color:var(--txt);
+  border:1px solid rgba(60,100,180,0.3);border-radius:10px;
+  padding:11px 13px;font:inherit;font-size:14px;font-weight:500;
+  transition:border-color .2s,box-shadow .2s;outline:none}
+.field input:focus,.field select:focus{
+  border-color:rgba(79,158,255,0.6);
+  box-shadow:0 0 0 3px rgba(79,158,255,0.1),0 0 20px rgba(79,158,255,0.06)}
+.field input:hover,.field select:hover{border-color:rgba(79,158,255,0.4)}
+
+/* ── BUTTONS ── */
+.btns{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+.btn{border:0;border-radius:10px;padding:11px 18px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;
+  transition:all .2s;letter-spacing:.02em}
+.primary{background:linear-gradient(100deg,#3b7eef,#00b8bc);color:#fff;
+  box-shadow:0 4px 20px rgba(79,158,255,0.3)}
+.primary:hover{transform:translateY(-1px);box-shadow:0 6px 28px rgba(79,158,255,0.45)}
+.primary:active{transform:translateY(0)}
+.secondary{background:rgba(30,50,90,0.6);color:#a0c4ff;border:1px solid rgba(60,100,180,0.4)}
+.secondary:hover{background:rgba(40,65,110,0.8);border-color:rgba(79,158,255,0.5)}
+.live-btn{background:linear-gradient(100deg,rgba(0,229,160,0.2),rgba(0,212,216,0.15));
+  color:#00e5a0;border:1px solid rgba(0,229,160,0.4)}
+.live-btn.on{background:linear-gradient(100deg,rgba(0,229,160,0.35),rgba(0,212,216,0.25));
+  box-shadow:0 0 16px rgba(0,229,160,0.2)}
+
+/* ── LIVE BADGE ── */
+.live-badge{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;
+  color:#00e5a0;padding:3px 10px;border-radius:20px;border:1px solid rgba(0,229,160,0.35);
+  background:rgba(0,229,160,0.08);letter-spacing:.06em;opacity:0;transition:opacity .3s}
+.live-badge.show{opacity:1}
+.live-dot{width:7px;height:7px;border-radius:50%;background:#00e5a0;animation:pulse 1.2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.8)}}
+
+/* ── TABS ── */
+.tabs{display:flex;background:rgba(5,10,25,0.6);padding:4px;border-radius:11px;margin:0 0 16px;gap:4px}
+.tab{flex:1;border:0;background:none;color:var(--muted);padding:9px;border-radius:8px;
+  font:inherit;font-weight:700;font-size:13px;cursor:pointer;transition:all .2s}
+.tab.active{background:rgba(79,158,255,0.18);color:#a0d0ff;border:1px solid rgba(79,158,255,0.3)}
+.tab:hover:not(.active){color:var(--muted2)}
+
+/* ── METRICS ── */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.metric{background:rgba(8,15,35,0.7);border:1px solid rgba(60,100,180,0.25);border-radius:12px;
+  padding:14px;position:relative;overflow:hidden;transition:border-color .2s}
+.metric::before{content:'';position:absolute;inset:0;border-radius:12px;
+  background:linear-gradient(135deg,rgba(79,158,255,0.03) 0%,transparent 60%)}
+.metric:hover{border-color:rgba(79,158,255,0.4)}
+.k{font-size:10px;color:var(--muted);font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.v{font-size:22px;font-weight:800;margin:5px 0 2px;
+  background:linear-gradient(90deg,#c0dcff,#4f9eff);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hint{font-size:10px;color:var(--muted)}
+
+/* ── CHARTS ── */
+.chart{background:rgba(5,10,25,0.6);border:1px solid rgba(60,100,180,0.2);border-radius:14px;
+  padding:14px;margin-top:14px}
+.charthead{font-size:12px;font-weight:700;color:#7a98c0;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px;
+  display:flex;align-items:center;gap:8px}
+.chart-dot{width:8px;height:8px;border-radius:50%}
+.canvaswrap{height:230px}
+canvas{width:100%;height:100%;display:block}
+
+/* ── INFO BOXES ── */
+.info{font-size:12px;color:var(--muted2);line-height:1.6;margin-top:10px}
+.status{font-size:12px;padding:10px 13px;border-radius:10px;
+  background:rgba(0,100,70,0.2);color:#7de8c0;border:1px solid rgba(0,229,160,0.2);margin-top:13px}
+.warn{background:rgba(100,50,0,0.25);color:#ffc87a;border-color:rgba(255,159,67,0.3)}
+
+/* ── RESULT LINES ── */
+.line{display:flex;justify-content:space-between;align-items:center;gap:12px;
+  padding:8px 0;border-bottom:1px solid rgba(40,65,110,0.5);font-size:12px}
+.line:last-child{border-bottom:none}
+.line span{color:var(--muted2)}
+.line b{color:#a0c8ff;font-weight:700}
+
+/* ── FORMULA ── */
+.formula{font:13px 'Courier New',ui-monospace,monospace;color:#a0ccff;
+  background:rgba(5,10,25,0.6);border:1px solid rgba(60,100,180,0.25);
+  border-left:3px solid rgba(79,158,255,0.6);border-radius:8px;padding:11px 13px;margin-top:8px}
+
+/* ── DIAGRAM PANEL ── */
+.diag-panel{background:rgba(6,10,22,0.9);border:1px solid rgba(60,100,180,0.25);border-radius:16px;
+  padding:16px 20px;margin-top:14px}
+.diag-panel h3{font-size:13px;font-weight:700;color:#7a98c0;letter-spacing:.08em;text-transform:uppercase;margin-bottom:14px;
+  display:flex;align-items:center;gap:8px}
+#buckSvg{width:100%;height:auto;display:block}
+
+/* ── FOOTER ── */
+.foot{text-align:center;color:var(--muted);font-size:11px;margin-top:28px;padding:12px}
+
+/* ── RESPONSIVE ── */
+@media(max-width:1050px){.layout{grid-template-columns:1fr}}
+@media(max-width:600px){
+  .wrap{padding:14px 12px}.metrics{grid-template-columns:1fr 1fr}
+  .v{font-size:18px}.canvaswrap{height:185px}.fields{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- HEADER -->
+<header class="hero">
+  <div class="eyebrow">Power Electronics · Engineering Simulator</div>
+  <h1>Buck Converter Analyzer</h1>
+  <p>Calculate L and C from specifications, run real-time transient simulation, and inspect the full waveform — voltage, inductor current, and capacitor current with peak, settling, and overshoot metrics.</p>
+</header>
+
+<div class="layout">
+
+<!-- ═══════ LEFT SIDEBAR ═══════ -->
+<aside class="stack">
+
+  <!-- PANEL 01: Design Calculator -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">01</span><h2>Design Calculator</h2></div>
+    <div class="sub">Specify the desired conversion and ripple targets</div>
+    <div class="fields">
+      <div class="field"><label>Input Voltage Vin (V)</label><input id="vin" type="number" value="24" min=".1" step="any"></div>
+      <div class="field"><label>Output Voltage Vo (V)</label><input id="vout" type="number" value="12" min=".1" step="any"></div>
+      <div class="field"><label>Output Current Io (A)</label><input id="io" type="number" value="3" min=".001" step="any"></div>
+      <div class="field"><label>Switching Freq (kHz)</label><input id="fs" type="number" value="100" min=".1" step="any"></div>
+      <div class="field"><label>Inductor Ripple (% Io)</label><input id="ripple" type="number" value="20" min="1" max="100"></div>
+      <div class="field"><label>Voltage Ripple (% Vo)</label><input id="vripple" type="number" value="1" min=".01" max="50"></div>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="designBtn">Calculate L &amp; C</button>
+      <button class="btn secondary" id="resetBtn">Reset</button>
+    </div>
+    <div id="designResult" class="info">Fill in specifications and click Calculate.</div>
+  </section>
+
+  <!-- PANEL 02: Simulation Setup -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">02</span><h2>Simulation Setup</h2></div>
+    <div class="sub">Tune L, C to study transient behaviour</div>
+    <div class="tabs">
+      <button class="tab active" data-mode="avg">Averaged Model</button>
+      <button class="tab" data-mode="sw">Switching Model</button>
+    </div>
+    <div class="fields">
+      <div class="field"><label>Inductance L (µH)</label><input id="L" type="number" value="100" min=".001" step="any"></div>
+      <div class="field"><label>Capacitance C (µF)</label><input id="C" type="number" value="100" min=".001" step="any"></div>
+      <div class="field"><label>Load Resistance R (Ω)</label><input id="R" type="number" value="4" min=".001" step="any"></div>
+      <div class="field"><label>Duty Ratio D</label><input id="D" type="number" value=".5" min=".001" max=".999" step="any"></div>
+      <div class="field"><label>Initial Cap Voltage (V)</label><input id="v0" type="number" value="0" step="any"></div>
+      <div class="field"><label>Initial Ind Current (A)</label><input id="i0" type="number" value="0" step="any"></div>
+      <div class="field"><label>Duration (ms)</label><input id="dur" type="number" value="10" min=".05" max="500" step="any"></div>
+      <div class="field"><label>Settling Band</label>
+        <select id="band"><option value="2">2%</option><option value="5">5%</option><option value="1">1%</option></select>
+      </div>
+    </div>
+    <div class="btns">
+      <button class="btn primary" id="runBtn">▶ Run Simulation</button>
+      <button class="btn secondary" id="useBtn">Use Calculated L &amp; C</button>
+      <button class="btn live-btn" id="liveBtn">⚡ Live Off</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;margin-top:10px">
+      <div id="liveBadge" class="live-badge"><span class="live-dot"></span>LIVE</div>
+      <div id="status" class="status" style="flex:1;margin:0">Ready — run simulation or enable Live mode.</div>
+    </div>
+    <div id="modeInfo" class="info">Averaged continuous-time model solved using RK4 numerical integration.</div>
+  </section>
+
+  <!-- PANEL 03: State Equations -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">03</span><h2>State Equations</h2></div>
+    <div class="formula">diL/dt = (D·Vin − Vo) / L</div>
+    <div class="formula">dVo/dt  = (iL − Vo/R) / C</div>
+    <div class="formula">iC      = iL − Vo/R</div>
+    <div class="info">Switching mode applies Vin during ON and 0 V during OFF with ideal diode freewheeling and zero-current clamping. No ESR, parasitics or semiconductor losses.</div>
+  </section>
+
+</aside>
+
+<!-- ═══════ MAIN CONTENT ═══════ -->
+<main class="stack">
+
+  <!-- PANEL 04: Circuit Diagram -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">04</span><h2>Buck Converter Circuit</h2></div>
+    <div class="sub">Live schematic with simulated operating-point values</div>
+    <svg id="buckSvg" viewBox="0 0 620 215" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <filter id="gblue" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="gcyan" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <filter id="ggrn" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+        <marker id="arrowB" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <polygon points="0,0 7,3.5 0,7" fill="#4f9eff" opacity=".8"/>
+        </marker>
+        <marker id="arrowG" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <polygon points="0,0 7,3.5 0,7" fill="#00e5a0" opacity=".8"/>
+        </marker>
+        <marker id="arrowO" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+          <polygon points="0,0 7,3.5 0,7" fill="#ff9f43" opacity=".8"/>
+        </marker>
+      </defs>
+
+      <!-- ── Vin source (left vertical circle) ── -->
+      <circle cx="52" cy="120" r="26" fill="rgba(79,158,255,0.07)" stroke="#4f9eff" stroke-width="1.5" filter="url(#gblue)"/>
+      <text x="52" y="113" text-anchor="middle" fill="#4f9eff" font-size="12" font-weight="800">+</text>
+      <text x="52" y="131" text-anchor="middle" fill="#4f9eff" font-size="12" font-weight="700">−</text>
+      <!-- Vin label above -->
+      <text x="52" y="77" text-anchor="middle" fill="#4f9eff" font-size="10" font-weight="700">Vin</text>
+      <text x="52" y="89" text-anchor="middle" fill="#8bb8ff" font-size="12" font-weight="800" id="dg-vin">24 V</text>
+      <!-- Source terminal wires -->
+      <line x1="52" y1="94" x2="52" y2="94" stroke="#4f9eff" stroke-width="2"/>
+      <line x1="52" y1="94" x2="52" y2="94" stroke="#4f9eff" stroke-width="2"/>
+      <!-- Top wire from source to top rail -->
+      <line x1="52" y1="94" x2="52" y2="85" stroke="#4f9eff" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Bottom wire from source to bottom rail -->
+      <line x1="52" y1="146" x2="52" y2="175" stroke="#344866" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- ── Top rail: Vin to MOSFET ── -->
+      <line x1="52" y1="85" x2="105" y2="85" stroke="#4f9eff" stroke-width="2.5" stroke-linecap="round" filter="url(#gblue)"/>
+
+      <!-- ── PWM Gate Control box (above MOSFET) ── -->
+      <rect x="105" y="12" width="90" height="42" rx="8" fill="rgba(162,89,255,0.1)" stroke="#a259ff" stroke-width="1.5"/>
+      <text x="150" y="27" text-anchor="middle" fill="#c89fff" font-size="9" font-weight="700" letter-spacing=".06em">PWM GATE</text>
+      <text x="150" y="40" text-anchor="middle" fill="#a259ff" font-size="10" font-weight="800" id="dg-pwm">D=50% · 100kHz</text>
+      <!-- Dashed gate wire -->
+      <line x1="150" y1="54" x2="150" y2="68" stroke="#a259ff" stroke-width="1.5" stroke-dasharray="3,2.5"/>
+      <!-- Gate label G -->
+      <text x="156" y="64" fill="#a259ff" font-size="9" font-weight="700">G</text>
+
+      <!-- ── MOSFET Q1 box ── -->
+      <rect x="105" y="68" width="90" height="34" rx="8" fill="rgba(79,158,255,0.1)" stroke="#4f9eff" stroke-width="1.8" filter="url(#gblue)"/>
+      <text x="150" y="80" text-anchor="middle" fill="#4f9eff" font-size="9" font-weight="700" letter-spacing=".05em">N-MOSFET Q1</text>
+      <text x="150" y="94" text-anchor="middle" fill="#8bb8ff" font-size="9">D ──── S</text>
+      <!-- D and S terminal labels -->
+      <text x="109" y="84" fill="#6aa8ff" font-size="8" font-weight="600">D</text>
+      <text x="183" y="84" fill="#6aa8ff" font-size="8" font-weight="600">S</text>
+
+      <!-- ── Wire: MOSFET source to SW node ── -->
+      <line x1="195" y1="85" x2="235" y2="85" stroke="#4f9eff" stroke-width="2.5" stroke-linecap="round"/>
+
+      <!-- ── SW Node junction dot ── -->
+      <circle cx="235" cy="85" r="4" fill="#00d4d8" filter="url(#gcyan)"/>
+      <text x="230" y="78" fill="#00d4d8" font-size="9" font-weight="700">SW</text>
+
+      <!-- ── Freewheeling Diode D1 (vertical, x=235) ── -->
+      <!-- Cathode (top) = SW node. Anode (bottom) = GND.                    -->
+      <!-- Triangle tip at TOP (cathode/SW), base at BOTTOM (anode/GND).     -->
+      <!-- Wire: SW node down to cathode (bar + tip of triangle) -->
+      <line x1="235" y1="85" x2="235" y2="103" stroke="#ff9f43" stroke-width="2" stroke-linecap="round"/>
+      <!-- Cathode bar at y=103 (top / SW-node side) -->
+      <line x1="221" y1="103" x2="249" y2="103" stroke="#ff9f43" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Triangle: tip at (235,103)=cathode/top, base at y=138=anode/bottom -->
+      <polygon points="235,103 221,138 249,138" fill="rgba(255,159,67,0.18)" stroke="#ff9f43" stroke-width="1.8"/>
+      <!-- Wire: anode (base of triangle) down to GND rail -->
+      <line x1="235" y1="138" x2="235" y2="175" stroke="#ff9f43" stroke-width="2" stroke-linecap="round"/>
+      <!-- Labels -->
+      <text x="253" y="115" fill="#ff9f43" font-size="9" font-weight="700">D1</text>
+      <text x="253" y="126" fill="#cc7a30" font-size="8">Schottky</text>
+      <text x="253" y="137" fill="#8a5520" font-size="7.5">K=SW A=GND</text>
+
+      <!-- ── Inductor L1 (horizontal, y=85, from x=235 to x=390) ── -->
+      <!-- Wire before coils -->
+      <line x1="235" y1="85" x2="252" y2="85" stroke="#00d4d8" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- 4 bumps (arcs going upward, clockwise) -->
+      <path d="M252,85 A16,16 0 0,1 284,85 A16,16 0 0,1 316,85 A16,16 0 0,1 348,85 A16,16 0 0,1 380,85"
+            fill="none" stroke="#00d4d8" stroke-width="2.5" stroke-linecap="round" filter="url(#gcyan)"/>
+      <!-- Wire after coils -->
+      <line x1="380" y1="85" x2="400" y2="85" stroke="#00d4d8" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- L label -->
+      <text x="316" y="109" text-anchor="middle" fill="#00d4d8" font-size="9" font-weight="700">L1</text>
+      <text x="316" y="121" text-anchor="middle" fill="#2ab8c0" font-size="10" font-weight="800" id="dg-l">100 µH</text>
+      <!-- Current arrow on inductor wire -->
+      <line x1="390" y1="85" x2="406" y2="85" stroke="#00d4d8" stroke-width="1.5" marker-end="url(#arrowG)" opacity=".7"/>
+      <text x="385" y="80" fill="#00d4d8" font-size="8" id="dg-il">3.00 A</text>
+
+      <!-- ── Output node junction ── -->
+      <circle cx="420" cy="85" r="4" fill="#00e5a0" filter="url(#ggrn)"/>
+
+      <!-- ── Top output rail (420 → 580) ── -->
+      <line x1="420" y1="85" x2="580" y2="85" stroke="#00e5a0" stroke-width="2.5" stroke-linecap="round" filter="url(#ggrn)"/>
+
+      <!-- ── Vo labels (right side) ── -->
+      <text x="587" y="80" fill="#00e5a0" font-size="10" font-weight="700">Vo+</text>
+      <text x="587" y="93" fill="#00e5a0" font-size="12" font-weight="800" id="dg-vo">12.00 V</text>
+      <text x="587" y="105" fill="#3aaa78" font-size="8" id="dg-vo-label">steady-state</text>
+
+      <!-- ── Capacitor C1 (vertical, x=450) ── -->
+      <!-- Junction on top rail -->
+      <circle cx="450" cy="85" r="3" fill="#00e5a0"/>
+      <!-- Wire top -->
+      <line x1="450" y1="85" x2="450" y2="108" stroke="#00e5a0" stroke-width="2" stroke-linecap="round"/>
+      <!-- Top plate -->
+      <line x1="432" y1="108" x2="468" y2="108" stroke="#00e5a0" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Bottom plate -->
+      <line x1="432" y1="121" x2="468" y2="121" stroke="#00e5a0" stroke-width="2.5" stroke-linecap="round"/>
+      <!-- Wire bottom -->
+      <line x1="450" y1="121" x2="450" y2="175" stroke="#00e5a0" stroke-width="2" stroke-linecap="round"/>
+      <!-- Junction on GND rail -->
+      <circle cx="450" cy="175" r="3" fill="#344866"/>
+      <!-- C label -->
+      <text x="474" y="112" fill="#00e5a0" font-size="9" font-weight="700">C1</text>
+      <text x="474" y="124" fill="#2ab8c0" font-size="10" font-weight="800" id="dg-c">100 µF</text>
+
+      <!-- ── Load Resistor R (vertical, x=532) ── -->
+      <!-- Junction on top rail -->
+      <circle cx="532" cy="85" r="3" fill="#00e5a0"/>
+      <!-- Wire top -->
+      <line x1="532" y1="85" x2="532" y2="103" stroke="#00e5a0" stroke-width="2" stroke-linecap="round"/>
+      <!-- Resistor box -->
+      <rect x="518" y="103" width="28" height="50" rx="5" fill="rgba(0,229,160,0.07)" stroke="#3a6a5a" stroke-width="1.5"/>
+      <text x="532" y="133" text-anchor="middle" fill="#4a9a7a" font-size="9">≡</text>
+      <!-- Wire bottom -->
+      <line x1="532" y1="153" x2="532" y2="175" stroke="#00e5a0" stroke-width="2" stroke-linecap="round"/>
+      <!-- Junction on GND rail -->
+      <circle cx="532" cy="175" r="3" fill="#344866"/>
+      <!-- R label -->
+      <text x="554" y="122" fill="#5a8a7a" font-size="9" font-weight="700">R</text>
+      <text x="554" y="134" fill="#5a8a7a" font-size="8">Load</text>
+      <text x="554" y="146" fill="#3a9a6a" font-size="10" font-weight="800" id="dg-r">4.000 Ω</text>
+
+      <!-- ── Bottom GND rail ── -->
+      <line x1="52" y1="175" x2="580" y2="175" stroke="#344866" stroke-width="2" stroke-linecap="round"/>
+      <!-- GND labels -->
+      <text x="52" y="192" text-anchor="middle" fill="#4e6888" font-size="9" font-weight="600">GND</text>
+      <text x="400" y="192" text-anchor="middle" fill="#4e6888" font-size="9">─── common ground ───</text>
+
+      <!-- ── Freewheeling current arrow on diode ── -->
+      <line x1="235" y1="162" x2="235" y2="148" stroke="#ff9f43" stroke-width="1.5" marker-end="url(#arrowO)" opacity=".6"/>
+      <text x="241" y="158" fill="#ff9f43" font-size="8">iD</text>
+
+      <!-- ── Vin current arrow (top rail left) ── -->
+      <line x1="66" y1="85" x2="82" y2="85" stroke="#4f9eff" stroke-width="1.5" marker-end="url(#arrowB)" opacity=".7"/>
+      <text x="68" y="80" fill="#4f9eff" font-size="8" id="dg-iin">iIN</text>
+    </svg>
+  </section>
+
+  <!-- PANEL 05: Transient Response Metrics -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">05</span><h2>Transient Response</h2></div>
+    <div class="sub">Metrics extracted from simulated waveform</div>
+    <div class="metrics">
+      <div class="metric">
+        <div class="k">Steady-State Target</div>
+        <div class="v" id="steady">— V</div>
+        <div class="hint">D × Vin</div>
+      </div>
+      <div class="metric">
+        <div class="k">Peak Voltage</div>
+        <div class="v" id="peak">— V</div>
+        <div class="hint" id="overshoot">Overshoot —</div>
+      </div>
+      <div class="metric">
+        <div class="k">Peak Time</div>
+        <div class="v" id="ptime">— ms</div>
+        <div class="hint">First local maximum</div>
+      </div>
+      <div class="metric">
+        <div class="k">Settling Time</div>
+        <div class="v" id="settle">—</div>
+        <div class="hint" id="bandtext">Tolerance band</div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="chart">
+      <div class="charthead">
+        <span class="chart-dot" style="background:#4f9eff;box-shadow:0 0 8px #4f9eff"></span>
+        Output Voltage &nbsp;·&nbsp; V
+        <span style="margin-left:auto;font-size:9px;color:#3a5070;font-weight:400">scroll=zoom &nbsp;·&nbsp; drag=pan &nbsp;·&nbsp; dbl-click=reset</span>
+      </div>
+      <div class="canvaswrap"><canvas id="vc"></canvas></div>
+    </div>
+    <div class="chart">
+      <div class="charthead">
+        <span class="chart-dot" style="background:#00e5a0;box-shadow:0 0 8px #00e5a0"></span>
+        Inductor Current &nbsp;·&nbsp; A
+        <span style="margin-left:auto;font-size:9px;color:#3a5070;font-weight:400">scroll=zoom &nbsp;·&nbsp; drag=pan &nbsp;·&nbsp; dbl-click=reset</span>
+      </div>
+      <div class="canvaswrap"><canvas id="ic"></canvas></div>
+    </div>
+    <div class="chart">
+      <div class="charthead">
+        <span class="chart-dot" style="background:#ff9f43;box-shadow:0 0 8px #ff9f43"></span>
+        Capacitor Current &nbsp;·&nbsp; A
+        <span style="margin-left:auto;font-size:9px;color:#3a5070;font-weight:400">scroll=zoom &nbsp;·&nbsp; drag=pan &nbsp;·&nbsp; dbl-click=reset</span>
+      </div>
+      <div class="canvaswrap"><canvas id="cc"></canvas></div>
+    </div>
+  </section>
+
+  <!-- PANEL 06: Analytical Model -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">06</span><h2>Analytical Model Comparison</h2></div>
+    <div class="sub">Ideal second-order averaged model parameters</div>
+    <div class="fields">
+      <div class="field"><div class="line"><span>Natural frequency ωn</span><b id="wn">—</b></div></div>
+      <div class="field"><div class="line"><span>Damping ratio ζ</span><b id="zeta">—</b></div></div>
+      <div class="field"><div class="line"><span>Damped frequency ωd</span><b id="wd">—</b></div></div>
+      <div class="field"><div class="line"><span>Decay time constant τ</span><b id="tau">—</b></div></div>
+      <div class="field"><div class="line"><span>Analytical peak time</span><b id="atp">—</b></div></div>
+      <div class="field"><div class="line"><span>Analytical overshoot</span><b id="aos">—</b></div></div>
+    </div>
+    <div id="anote" class="info">Run simulation to populate analytical parameters.</div>
+  </section>
+
+  <!-- PANEL 07: Interpretation -->
+  <section class="panel">
+    <div class="panel-title"><span class="badge">07</span><h2>Interpretation</h2></div>
+    <div id="interp" class="info">Run the simulation to see the response interpretation.</div>
+    <div class="info" style="margin-top:8px"><b style="color:#7a98c0">Scope:</b> Open-loop fixed-duty buck converter. No feedback controller. Averaged mode excludes switching ripple; switching mode resolves ideal switching but excludes real component losses. Analytical formulas assume CCM, ideal components and resistive load.</div>
+  </section>
+
+</main>
+</div>
+
+<div class="foot">Standalone HTML · Runs locally in your browser · No external libraries · Premium Edition</div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id), val=id=>Number($(id).value),
+  f=(x,d=3)=>Number.isFinite(x)?x.toFixed(d):'—';
+
+let mode='avg', designData=null, last=null, liveActive=false, liveTimer=null;
+
+/* ══════════════════════════════════════════════════
+   CHART ZOOM / PAN ENGINE
+   ══════════════════════════════════════════════════ */
+const LP=58, RP=16, TP=20, BP=36; // layout padding (shared by draw + event math)
+const CS={};                       // chart states, keyed by canvas id
+
+function cs(id){
+  if(!CS[id]) CS[id]={zoom:null,data:null,drag:null};
+  return CS[id];
+}
+
+/* Nice step for axis ticks */
+function niceStep(range){
+  if(range<=0)return 1;
+  const exp=Math.floor(Math.log10(range/5));
+  const frac=(range/5)/Math.pow(10,exp);
+  const nice=frac<=1.5?1:frac<=3?2:frac<=7.5?5:10;
+  return nice*Math.pow(10,exp);
+}
+function decPl(step){ return step>=1?0:Math.max(0,-Math.floor(Math.log10(step)+1e-9)); }
+
+/* Compute auto-fit zoom from data */
+function autoZoom(x,y,marks){
+  let y0=Math.min(0,...y), y1=Math.max(...y);
+  if(marks&&marks.target!==undefined){y0=Math.min(y0,marks.lo);y1=Math.max(y1,marks.hi)}
+  if(y1-y0<1e-9){y1+=1;y0-=1}
+  const p=(y1-y0)*.12;
+  return{x0:x[0],x1:x[x.length-1]||1,y0:y0-p,y1:y1+p};
+}
+
+/* Store data + draw (resets zoom only on first call per chart) */
+function plot(el,x,y,label,color,marks){
+  const s=cs(el.id);
+  s.data={x,y,label,color,marks};
+  s.zoom=autoZoom(x,y,marks);   // always reset zoom on new simulation data
+  draw(el,s);
+}
+
+/* Core draw — uses s.zoom as axis window */
+function draw(el,s){
+  const{data,zoom}=s;
+  if(!data||!zoom)return;
+  const{x,y,label,color,marks}=data;
+
+  const rect=el.getBoundingClientRect();
+  const W=Math.max(300,rect.width), H=Math.max(180,rect.height), dpr=devicePixelRatio||1;
+  el.width=W*dpr; el.height=H*dpr;
+  const c=el.getContext('2d');
+  c.scale(dpr,dpr);
+
+  const pw=W-LP-RP, ph=H-TP-BP;
+  const{x0,x1,y0,y1}=zoom;
+  const X=a=>LP+(a-x0)/(x1-x0||1)*pw;
+  const Y=a=>TP+(y1-a)/(y1-y0||1)*ph;
+
+  c.clearRect(0,0,W,H);
+
+  /* ── Grid ── */
+  c.font='10px system-ui';
+
+  // Y gridlines
+  const yStep=niceStep(y1-y0);
+  const yStart=Math.ceil(y0/yStep-1e-9)*yStep;
+  c.fillStyle='#4e6888';
+  for(let gy=yStart; gy<=y1+yStep*0.01; gy+=yStep){
+    const yy=Y(gy);
+    if(yy<TP-2||yy>H-BP+2)continue;
+    c.strokeStyle='rgba(40,65,110,0.45)'; c.lineWidth=1;
+    c.beginPath();c.moveTo(LP,yy);c.lineTo(W-RP,yy);c.stroke();
+    c.fillText(gy.toFixed(decPl(yStep)),2,yy+3.5);
+  }
+
+  // X gridlines
+  const xStep=niceStep(x1-x0);
+  const xStart=Math.ceil(x0/xStep-1e-9)*xStep;
+  for(let gx=xStart; gx<=x1+xStep*0.01; gx+=xStep){
+    const xx=X(gx);
+    if(xx<LP-2||xx>W-RP+2)continue;
+    c.strokeStyle='rgba(40,65,110,0.45)'; c.lineWidth=1;
+    c.beginPath();c.moveTo(xx,TP);c.lineTo(xx,H-BP);c.stroke();
+    c.fillText(gx.toFixed(decPl(xStep)),xx-16,H-18);
+  }
+
+  // Axis labels
+  c.fillStyle='#5a7299';
+  c.fillText('Time (ms)',W/2-22,H-4);
+  c.save();c.translate(13,H/2+20);c.rotate(-Math.PI/2);c.fillText(label,0,0);c.restore();
+
+  // Zoom hint (top-left of chart area)
+  c.fillStyle='rgba(78,104,136,0.55)';
+  c.font='8.5px system-ui';
+  c.fillText('scroll=zoom  ·  drag=pan  ·  dbl-click=reset',LP+4,TP-4);
+  c.font='10px system-ui';
+
+  /* ── Target band ── */
+  if(marks.target!==undefined){
+    const bTop=Math.max(TP,Y(marks.hi)), bBot=Math.min(H-BP,Y(marks.lo));
+    if(bBot>bTop){c.fillStyle='rgba(255,159,67,0.07)';c.fillRect(LP,bTop,pw,bBot-bTop)}
+    c.setLineDash([6,4]);
+    c.strokeStyle='rgba(0,212,216,0.7)';c.lineWidth=1.2;
+    const ty=Y(marks.target);
+    if(ty>=TP&&ty<=H-BP){c.beginPath();c.moveTo(LP,ty);c.lineTo(W-RP,ty);c.stroke()}
+    c.strokeStyle='rgba(255,159,67,0.5)';c.lineWidth=1;
+    [marks.lo,marks.hi].forEach(z=>{
+      const yy=Y(z);
+      if(yy>=TP&&yy<=H-BP){c.beginPath();c.moveTo(LP,yy);c.lineTo(W-RP,yy);c.stroke()}
+    });
+    c.setLineDash([]);
+  }
+
+  /* ── Clip to chart area, then draw curve ── */
+  c.save();
+  c.beginPath();c.rect(LP,TP,pw,ph);c.clip();
+
+  // Gradient fill
+  const grad=c.createLinearGradient(0,TP,0,H-BP);
+  grad.addColorStop(0,color+'2e');grad.addColorStop(1,color+'03');
+  c.beginPath();
+  let first=true;
+  x.forEach((xv,k)=>{ first?(c.moveTo(X(xv),Y(y[k])),first=false):c.lineTo(X(xv),Y(y[k])) });
+  c.lineTo(X(x[x.length-1]),Y(0));c.lineTo(X(x[0]),Y(0));c.closePath();
+  c.fillStyle=grad;c.fill();
+
+  // Main line
+  c.shadowColor=color;c.shadowBlur=7;
+  c.strokeStyle=color;c.lineWidth=2.2;
+  c.beginPath();
+  first=true;
+  x.forEach((xv,k)=>{ first?(c.moveTo(X(xv),Y(y[k])),first=false):c.lineTo(X(xv),Y(y[k])) });
+  c.stroke();
+  c.shadowBlur=0;
+
+  // Peak marker
+  if(marks.pi!=null&&marks.pi>=0){
+    const px=X(x[marks.pi]),py=Y(y[marks.pi]);
+    c.shadowColor='#ffbd72';c.shadowBlur=10;
+    c.fillStyle='#ffbd72';c.beginPath();c.arc(px,py,5,0,7);c.fill();
+    c.shadowBlur=0;
+  }
+  c.restore();
+}
+
+/* Redraw all charts from stored state (resize, etc.) */
+function redrawCharts(){
+  ['vc','ic','cc'].forEach(id=>{const s=cs(id);if(s.data)draw($(id),s)});
+}
+
+/* ── Zoom / Pan event wiring ── */
+function setupZoomPan(el){
+  const id=el.id;
+  el.style.cursor='crosshair';
+
+  /* Scroll → zoom toward cursor */
+  el.addEventListener('wheel',e=>{
+    e.preventDefault();
+    const s=cs(id); if(!s.zoom)return;
+    const rect=el.getBoundingClientRect();
+    // Clamp mouse to chart area
+    const mx=Math.max(0,Math.min(1,(e.clientX-rect.left-LP)/(rect.width-LP-RP)));
+    const my=Math.max(0,Math.min(1,(e.clientY-rect.top-TP)/(rect.height-TP-BP)));
+    const{x0,x1,y0,y1}=s.zoom;
+    const factor=e.deltaY>0?1.2:1/1.2;
+    const cx=x0+mx*(x1-x0);   // data-space pivot
+    const cy=y1-my*(y1-y0);
+    s.zoom={x0:cx-(cx-x0)*factor,x1:cx+(x1-cx)*factor,
+            y0:cy-(cy-y0)*factor,y1:cy+(y1-cy)*factor};
+    draw(el,s);
+  },{passive:false});
+
+  /* Drag → pan */
+  let dragging=false,lx=0,ly=0;
+  el.addEventListener('mousedown',e=>{
+    dragging=true;lx=e.clientX;ly=e.clientY;
+    el.style.cursor='grabbing';e.preventDefault();
+  });
+  window.addEventListener('mousemove',e=>{
+    if(!dragging)return;
+    const s=cs(id); if(!s.zoom)return;
+    const rect=el.getBoundingClientRect();
+    const pw=rect.width-LP-RP, ph=rect.height-TP-BP;
+    const{x0,x1,y0,y1}=s.zoom;
+    const dx=(lx-e.clientX)/pw*(x1-x0);
+    const dy=(e.clientY-ly)/ph*(y1-y0);
+    s.zoom={x0:x0+dx,x1:x1+dx,y0:y0+dy,y1:y1+dy};
+    lx=e.clientX;ly=e.clientY;
+    draw(el,s);
+  });
+  window.addEventListener('mouseup',()=>{
+    if(dragging){dragging=false;el.style.cursor='crosshair'}
+  });
+
+  /* Double-click → reset zoom to auto-fit */
+  el.addEventListener('dblclick',()=>{
+    const s=cs(id);
+    if(s.data){s.zoom=autoZoom(s.data.x,s.data.y,s.data.marks);draw(el,s)}
+  });
+}
+
+/* ══════════════════════════════════════════════════
+   DESIGN CALCULATOR
+   ══════════════════════════════════════════════════ */
+function design(){
+  const vi=val('vin'),vo=val('vout'),io=val('io'),fs=val('fs')*1e3,r=val('ripple')/100,vr=val('vripple')/100;
+  if(!(vi>vo&&vo>0&&io>0&&fs>0&&r>0&&vr>0)){
+    $('designResult').textContent='Require Vin > Vo > 0 and positive current, frequency and ripple.';return
+  }
+  const D=vo/vi,di=io*r,L=vi*D*(1-D)/(fs*di),dv=vo*vr,C=di/(8*fs*dv),R=vo/io;
+  designData={L,C,D,R};
+  $('designResult').innerHTML=
+    `<div class="line"><span>Duty ratio D</span><b>${f(D,4)}</b></div>
+     <div class="line"><span>Inductor ripple ΔIL</span><b>${f(di,4)} A p-p</b></div>
+     <div class="line"><span>Suggested L</span><b>${f(L*1e6,2)} µH</b></div>
+     <div class="line"><span>Suggested C</span><b>${f(C*1e6,2)} µF</b></div>
+     <div class="line"><span>Equivalent load R</span><b>${f(R,3)} Ω</b></div>
+     <div class="line"><span>Peak iL estimate</span><b>${f(io+di/2,3)} A</b></div>
+     <div class="info">Ideal estimates — verify saturation current, DCR, ESR, thermal ratings.</div>`;
+}
+
+/* ══════════════════════════════════════════════════
+   RK4 SOLVER
+   ══════════════════════════════════════════════════ */
+function rhs(i,v,t,p){
+  const u=mode==='avg'?p.D*p.vi:((t%p.T)<p.D*p.T?p.vi:0);
+  let di=(u-v)/p.L,dv=(i-v/p.R)/p.C;
+  if(mode==='sw'&&i<=0&&di<0){di=0;dv=-v/(p.R*p.C)}
+  return[di,dv]
+}
+function step(i,v,t,h,p){
+  const a=rhs(i,v,t,p),b=rhs(i+a[0]*h/2,v+a[1]*h/2,t+h/2,p),
+        c=rhs(i+b[0]*h/2,v+b[1]*h/2,t+h/2,p),d=rhs(i+c[0]*h,v+c[1]*h,t+h,p);
+  return[i+h*(a[0]+2*b[0]+2*c[0]+d[0])/6,v+h*(a[1]+2*b[1]+2*c[1]+d[1])/6]
+}
+
+/* ══════════════════════════════════════════════════
+   SIMULATE
+   ══════════════════════════════════════════════════ */
+function simulate(){
+  const p={vi:val('vin'),L:val('L')*1e-6,C:val('C')*1e-6,R:val('R'),D:val('D'),
+    v:val('v0'),i:val('i0'),duration:val('dur')/1e3,T:1/(val('fs')*1e3)};
+  if(!(p.vi>0&&p.L>0&&p.C>0&&p.R>0&&p.D>0&&p.D<1&&p.duration>0&&p.T>0)){
+    $('status').textContent='Check positive values and ensure 0 < D < 1.';
+    $('status').className='status warn';return
+  }
+  const h=mode==='sw'?p.T/80:Math.min(p.duration/6000,Math.sqrt(p.L*p.C)/80);
+  const n=Math.ceil(p.duration/h);
+  if(n>1200000){$('status').textContent='Too many steps — reduce duration or switching freq.';$('status').className='status warn';return}
+  const stride=Math.max(1,Math.ceil(n/10000));
+  const x=[],v=[],i=[];
+  let t=0,curI=p.i,curV=p.v;
+  for(let k=0;k<=n;k++){
+    if(k%stride===0||k===n){x.push(t*1e3);v.push(curV);i.push(curI)}
+    if(k===n)break;
+    [curI,curV]=step(curI,curV,t,h,p);t+=h;
+    if(mode==='sw'&&curI<0)curI=0;
+    if(!Number.isFinite(curI+curV)){
+      $('status').textContent='Numerical instability — check values.';
+      $('status').className='status warn';return
+    }
+  }
+  const target=p.D*p.vi,b=val('band')/100,lo=target*(1-b),hi=target*(1+b);
+  let pk=-Infinity,pi=-1;
+  for(let k=1;k<v.length-1;k++)if(v[k]>=v[k-1]&&v[k]>v[k+1]){pk=v[k];pi=k;break}
+  if(pi<0){pk=Math.max(...v);pi=v.indexOf(pk)}
+  let lastOut=-1;
+  for(let k=0;k<v.length;k++)if(v[k]<lo||v[k]>hi)lastOut=k;
+  const st=lastOut<v.length-1?(lastOut<0?0:x[lastOut+1]):NaN;
+  const os=(pk-target)/Math.abs(target)*100;
+  const icap=i.map((il,k)=>il-v[k]/p.R);
+
+  const wn=1/Math.sqrt(p.L*p.C),z=1/(2*p.R)*Math.sqrt(p.L/p.C),
+        wd=wn*Math.sqrt(Math.max(0,1-z*z)),under=z>0&&z<1,
+        tau=1/(z*wn),tp=under?Math.PI/wd*1e3:NaN,
+        ao=under?100*Math.exp(-Math.PI*z/Math.sqrt(1-z*z)):0;
+
+  $('steady').textContent=f(target,3)+' V';
+  $('peak').textContent=f(pk,3)+' V';
+  $('overshoot').textContent='Overshoot '+f(os,2)+'%';
+  $('ptime').textContent=f(x[pi],3)+' ms';
+  $('settle').textContent=Number.isFinite(st)?f(st,3)+' ms':'Not settled';
+  $('bandtext').textContent=val('band')+'% band · '+f(lo,3)+'–'+f(hi,3)+' V';
+
+  $('wn').textContent=f(wn,1)+' rad/s';
+  $('zeta').textContent=f(z,4);
+  $('wd').textContent=under?f(wd,1)+' rad/s':'Non-oscillatory';
+  $('tau').textContent=f(tau*1e3,3)+' ms';
+  $('atp').textContent=under?f(tp,3)+' ms':'N/A';
+  $('aos').textContent=under?f(ao,2)+'%':'0%';
+  $('anote').textContent=under
+    ?'Analytical formulas apply (underdamped zero-state averaged model).'
+    :'Response is not underdamped — peak/overshoot formulas do not apply.';
+  $('interp').textContent=(z<1
+    ?'Underdamped: L and C exchange energy producing decaying ringing.'
+    :Math.abs(z-1)<.001?'Approximately critically damped response.'
+    :'Overdamped: non-oscillatory exponential response.')
+    +' Load resistance provides damping. Switching mode may enter DCM if iL reaches zero.';
+
+  $('status').textContent=(mode==='avg'?'Averaged':'Switching')+' simulation complete · '
+    +n.toLocaleString()+' steps · '+x.length.toLocaleString()+' samples.';
+  $('status').className='status';
+
+  last={x,v,i,icap,target,lo,hi,pi,st,p};
+  updateDiagram(p,{target,il:i[i.length-1]||0});
+  plot($('vc'),x,v,'Voltage (V)','#4f9eff',{target,lo,hi,pi});
+  plot($('ic'),x,i,'Current (A)','#00e5a0',{});
+  plot($('cc'),x,icap,'Current (A)','#ff9f43',{});
+}
+
+/* ══════════════════════════════════════════════════
+   DIAGRAM UPDATER
+   ══════════════════════════════════════════════════ */
+function updateDiagram(p,res){
+  const vin=p?p.vi:val('vin'),d=p?p.D:val('D'),
+        L=p?p.L*1e6:val('L'),C=p?p.C*1e6:val('C'),R=p?p.R:val('R'),fs=val('fs');
+  const vo=res?res.target:d*vin, il=res?res.il:(d*vin/R);
+  $('dg-vin').textContent=f(vin,1)+' V';
+  $('dg-pwm').textContent='D='+f(d*100,1)+'% · '+f(fs,0)+'kHz';
+  $('dg-l').textContent=f(L,1)+' µH';
+  $('dg-c').textContent=f(C,1)+' µF';
+  $('dg-r').textContent=f(R,3)+' Ω';
+  $('dg-vo').textContent=f(vo,2)+' V';
+  $('dg-il').textContent=f(Math.abs(il),2)+' A';
+  $('dg-iin').textContent='iIN='+f(d*Math.abs(il),2)+'A';
+}
+
+/* ══════════════════════════════════════════════════
+   LIVE MODE
+   ══════════════════════════════════════════════════ */
+function triggerLive(){
+  if(!liveActive)return;
+  clearTimeout(liveTimer);
+  liveTimer=setTimeout(simulate,350);
+}
+$('liveBtn').onclick=function(){
+  liveActive=!liveActive;
+  this.textContent=liveActive?'⚡ Live On':'⚡ Live Off';
+  this.classList.toggle('on',liveActive);
+  $('liveBadge').classList.toggle('show',liveActive);
+  if(liveActive)simulate();
+};
+
+/* Mode Tabs */
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('.tab').forEach(q=>q.classList.remove('active'));
+  b.classList.add('active');mode=b.dataset.mode;
+  $('modeInfo').textContent=mode==='avg'
+    ?'Averaged continuous-time model solved using RK4 numerical integration.'
+    :'Ideal switch-level model with ON/OFF intervals, diode freewheeling and zero-current clamping.';
+  triggerLive();
+});
+
+/* Button bindings */
+$('designBtn').onclick=()=>{design();triggerLive()};
+$('resetBtn').onclick=()=>{
+  [['vin',24],['vout',12],['io',3],['fs',100],['ripple',20],['vripple',1]]
+    .forEach(([k,v])=>$(k).value=v);
+  design();triggerLive();
+};
+$('runBtn').onclick=simulate;
+$('useBtn').onclick=()=>{
+  if(!designData)design();
+  if(designData){
+    $('L').value=(designData.L*1e6).toFixed(3);$('C').value=(designData.C*1e6).toFixed(3);
+    $('R').value=designData.R.toFixed(4);$('D').value=designData.D.toFixed(5);
+    simulate();
+  }
+};
+
+/* Live listeners */
+['L','C','R','D','v0','i0','dur','band'].forEach(id=>$(id).addEventListener('input',triggerLive));
+['vin','vout','io','fs','ripple','vripple'].forEach(id=>{
+  $(id).addEventListener('input',()=>{
+    clearTimeout(liveTimer);
+    liveTimer=setTimeout(()=>{design();if(liveActive)simulate();updateDiagram(null,null)},400);
+  });
+});
+
+/* Resize */
+window.addEventListener('resize',redrawCharts);
+
+/* ══════════════════════════════════════════════════
+   INIT
+   ══════════════════════════════════════════════════ */
+setupZoomPan($('vc'));
+setupZoomPan($('ic'));
+setupZoomPan($('cc'));
+design();
+simulate();
+updateDiagram(null,null);
+</script>
+</body>
+</html>
